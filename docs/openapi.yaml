@@ -1,9 +1,10 @@
 openapi: 3.0.3
 info:
   title: 校园门禁通行记录查询系统接口契约（OpenAPI）
-  version: 1.0.0
+  version: 1.1.0
   description: |
     冻结日期：2026-12-29（G2/G3 阶段，D3 前冻结）；对应后端 spring-boot 服务 8081 端口。
+    v1.1.0 增补：上报报文冻结字段不变；新增按月归档、日志归档/保留提示、对账待处理通知、统计报表筛选参数；通行记录列表改为延迟关联、导出改为游标分批。
     统一响应结构：{code, message, data, traceId}；code=0 表示成功。
     错误码约定：400 参数/业务校验失败、401 未登录或会话超时、403 无权限或超出数据范围、404 资源不存在、409 状态冲突、4001~4005 上报拒收、500 系统异常。
     鉴权约定：除 /api/auth/login、/api/auth/captcha、/api/open/** 外，均需 Authorization: Bearer <token>；下载接口同时支持 ?token=。
@@ -487,9 +488,71 @@ paths:
                 startTime: {type: string}
                 endTime: {type: string}
                 gapMinutes: {type: integer, default: 30, minimum: 1, maximum: 1440}
+                notifyTarget: {type: string, description: 缺失时段通知对象，默认“系统管理员”}
       responses:
         '200': {$ref: '#/components/responses/Ok'}
         '400': {$ref: '#/components/responses/Error'}
+  /api/ingest/archive/run:
+    post:
+      tags: [数据接入]
+      summary: 手动执行通行记录按月归档
+      x-permission: ingest:edit
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/reconcile-pending:
+    get:
+      tags: [数据接入]
+      summary: 对账缺失待处理分页查询
+      x-permission: ingest:view
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: deviceId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: status
+          in: query
+          schema: {type: string, enum: [PENDING, RESOLVED]}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/reconcile-pending/{id}/resolve:
+    post:
+      tags: [数据接入]
+      summary: 将对账缺失待处理标记为已处理
+      x-permission: ingest:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                remark: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/ingest/reconcile-pending/notify:
+    post:
+      tags: [数据接入]
+      summary: 重新通知对账缺失待处理责任人
+      x-permission: ingest:edit
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items: {type: integer, format: int64}
+                notifyTarget: {type: string, default: 系统管理员}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
   /api/anomaly-rules:
     get:
       tags: [异常识别]
@@ -737,6 +800,9 @@ paths:
                 reportType: {type: string, enum: [DAILY, WEEKLY, CUSTOM]}
                 startDate: {type: string, format: date}
                 endDate: {type: string, format: date}
+                campusId: {type: integer, format: int64}
+                buildingId: {type: integer, format: int64}
+                pointId: {type: integer, format: int64}
       responses:
         '200': {$ref: '#/components/responses/File'}
         '400': {$ref: '#/components/responses/Error'}
@@ -1484,6 +1550,20 @@ paths:
         - $ref: '#/components/parameters/DownloadToken'
       responses:
         '200': {$ref: '#/components/responses/File'}
+  /api/logs/retention:
+    get:
+      tags: [日志]
+      summary: 查询日志保留策略（最低 180 天）
+      x-permission: system:log
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/logs/archive/run:
+    post:
+      tags: [日志]
+      summary: 手动执行日志归档（超过保留期的日志移入归档表）
+      x-permission: system:log
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
   /api/meta/options:
     get:
       tags: [元数据]
@@ -1595,6 +1675,22 @@ components:
         passResult: {type: string, enum: [SUCCESS, FAIL]}
         failReason: {type: string, nullable: true, enum: [NO_PERMISSION, EXPIRED, VERIFY_FAILED, OTHER]}
         snapshotUrl: {type: string, nullable: true}
+    ReconcilePending:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        deviceId: {type: integer, format: int64}
+        deviceCode: {type: string}
+        startTime: {type: string}
+        endTime: {type: string}
+        gapMinutes: {type: integer}
+        status: {type: string, enum: [PENDING, RESOLVED]}
+        notified: {type: integer, enum: [0, 1]}
+        notifyTime: {type: string, nullable: true}
+        notifyTarget: {type: string, nullable: true}
+        remark: {type: string, nullable: true}
+        handledAt: {type: string, nullable: true}
+        handledBy: {type: string, nullable: true}
     AnomalyRule:
       type: object
       required: [ruleName, ruleType]

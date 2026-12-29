@@ -61,8 +61,11 @@ npm run dev -- --host 127.0.0.1 --port 5173
 ## 配置说明
 
 - 数据库账号与口令：通过环境变量 `DB_USER`、`DB_PASSWORD` 注入，`application.yml` 不提供明文默认口令。
+- 已有库升级：执行 `项目/sql/migration_20261229.sql` 新增归档表、对账待处理表与 `archive_retention_months` 参数；全量重建则按上面的 `schema.sql → base_data.sql → mock_data.sql` 执行。
 - 数据目录：`APP_DATA_DIR`（默认 `./data`），导出文件位于 `exports/`，日报位于 `reports/`。
 - 业务参数：在 `sys_param` 表与「数据字典与参数」页面维护（查询默认/最大跨度、导出同步门槛、日志保留、日报开关等）。
+- 归档与保留：通行记录在线保留最近 `archive_retention_months`（默认 12）个月，每月 1 日 01:30 自动归档到 `pass_record_archive`，在线查询可回溯 12 个月；操作/登录日志每日 02:00 归档超过 `log_retain_days`（默认 180，且不得低于 180）天的记录到对应归档表。可手动调用 `/api/ingest/archive/run`、`/api/logs/archive/run` 补跑。
+- 性能与一致性：通行记录列表用延迟关联分页、导出用游标分批；对账缺失时段写入 `reconcile_pending` 并可通知/处理；导入预校验结果 30 分钟过期；字典引用保护与人员证号有效期内唯一校验已生效。设计补充见 `docs/04-05设计补充_归档_索引_分页.md`。
 - 模拟数据重新生成：`python tools/gen_mock_data.py --out 项目/sql/mock_data.sql`（在项目根目录执行，生成 240 人、约 5491 条通行记录、70 条异常、50 条待认领）。
 
 ## 接口契约与开发规范
