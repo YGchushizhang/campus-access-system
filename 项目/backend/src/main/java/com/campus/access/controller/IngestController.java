@@ -10,13 +10,19 @@ import com.campus.access.common.TimeUtil;
 import com.campus.access.entity.AccessDevice;
 import com.campus.access.entity.ImportTask;
 import com.campus.access.entity.PassRecord;
+import com.campus.access.entity.ReconcilePending;
 import com.campus.access.entity.RejectLog;
 import com.campus.access.mapper.AccessDeviceMapper;
 import com.campus.access.mapper.ImportTaskMapper;
 import com.campus.access.mapper.PassRecordMapper;
+import com.campus.access.mapper.ReconcilePendingMapper;
 import com.campus.access.mapper.RejectLogMapper;
+import com.campus.access.security.AuthContext;
+import com.campus.access.security.UserSession;
+import com.campus.access.service.ArchiveService;
 import com.campus.access.service.ExcelService;
 import com.campus.access.service.ImportService;
+import com.campus.access.service.OperationLogService;
 import com.campus.access.service.ParamService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +54,9 @@ public class IngestController {
     private final RejectLogMapper rejectLogMapper;
     private final AccessDeviceMapper deviceMapper;
     private final PassRecordMapper recordMapper;
+    private final ReconcilePendingMapper reconcilePendingMapper;
+    private final ArchiveService archiveService;
+    private final OperationLogService operationLogService;
     private final ParamService paramService;
     private final ObjectMapper objectMapper;
 
@@ -182,19 +191,32 @@ public class IngestController {
                 .ne(PassRecord::getStatus, "VOID")
                 .between(PassRecord::getPassTime, start, end)
                 .orderByAsc(PassRecord::getPassTime));
+        String notifyTarget = str(body.get("notifyTarget"));
+        if (notifyTarget == null) {
+            notifyTarget = "系统管理员";
+        }
         List<Map<String, Object>> gaps = new ArrayList<>();
+        int newlyNotified = 0;
         LocalDateTime cursor = start;
         for (PassRecord r : records) {
             LocalDateTime t = r.getPassTime();
             if (Duration.between(cursor, t).toMinutes() > gapMinutes) {
-                gaps.add(gap(cursor, t));
+                Map<String, Object> g = recordGap(device, cursor, t, notifyTarget);
+                gaps.add(g);
+                if (Boolean.TRUE.equals(g.get("newlyNotified"))) {
+                    newlyNotified++;
+                }
             }
             if (t.isAfter(cursor)) {
                 cursor = t;
             }
         }
         if (Duration.between(cursor, end).toMinutes() > gapMinutes) {
-            gaps.add(gap(cursor, end));
+            Map<String, Object> g = recordGap(device, cursor, end, notifyTarget);
+            gaps.add(g);
+            if (Boolean.TRUE.equals(g.get("newlyNotified"))) {
+                newlyNotified++;
+            }
         }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("deviceId", device.getId());
@@ -204,16 +226,184 @@ public class IngestController {
         res.put("endTime", TimeUtil.format(end));
         res.put("gapMinutes", gapMinutes);
         res.put("recordCount", records.size());
+        res.put("pendingCount", gaps.size());
+        res.put("newlyNotified", newlyNotified);
+        res.put("notifyTarget", notifyTarget);
         res.put("gaps", gaps);
         return Result.ok(res);
     }
 
-    private Map<String, Object> gap(LocalDateTime s, LocalDateTime e) {
+    private Map<String, Object> recordGap(AccessDevice device, LocalDateTime s, LocalDateTime e, String notifyTarget) {
+        ReconcilePending existing = reconcilePendingMapper.selectOne(new LambdaQueryWrapper<ReconcilePending>()
+                .eq(ReconcilePending::getDeviceId, device.getId())
+                .eq(ReconcilePending::getStartTime, s)
+                .eq(ReconcilePending::getEndTime, e)
+                .last("LIMIT 1"));
+        LocalDateTime now = LocalDateTime.now();
+        boolean newlyNotified = false;
+        ReconcilePending pending;
+        if (existing == null) {
+            pending = new ReconcilePending();
+            pending.setDeviceId(device.getId());
+            pending.setDeviceCode(device.getDeviceCode());
+            pending.setStartTime(s);
+            pending.setEndTime(e);
+            pending.setGapMinutes((int) Duration.between(s, e).toMinutes());
+            pending.setStatus("PENDING");
+            pending.setNotified(1);
+            pending.setNotifyTime(now);
+            pending.setNotifyTarget(notifyTarget);
+            reconcilePendingMapper.insert(pending);
+            newlyNotified = true;
+        } else {
+            pending = existing;
+            if (!"PENDING".equals(existing.getStatus())) {
+                com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReconcilePending> uw =
+                        new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReconcilePending>()
+                                .eq(ReconcilePending::getId, existing.getId())
+                                .set(ReconcilePending::getStatus, "PENDING")
+                                .set(ReconcilePending::getNotified, 1)
+                                .set(ReconcilePending::getNotifyTime, now)
+                                .set(ReconcilePending::getNotifyTarget, notifyTarget)
+                                .set(ReconcilePending::getHandledAt, null)
+                                .set(ReconcilePending::getHandledBy, null)
+                                .set(ReconcilePending::getRemark, null);
+                reconcilePendingMapper.update(null, uw);
+                pending.setStatus("PENDING");
+                pending.setNotified(1);
+                pending.setNotifyTime(now);
+                pending.setNotifyTarget(notifyTarget);
+                pending.setHandledAt(null);
+                pending.setHandledBy(null);
+                pending.setRemark(null);
+                newlyNotified = true;
+            } else if (existing.getNotified() == null || existing.getNotified() == 0) {
+                existing.setNotified(1);
+                existing.setNotifyTime(now);
+                existing.setNotifyTarget(notifyTarget);
+                reconcilePendingMapper.updateById(existing);
+                newlyNotified = true;
+            }
+        }
+        long minutes = Duration.between(s, e).toMinutes();
+        if (newlyNotified) {
+            operationLogService.log("RECONCILE", "数据接入",
+                    "对账发现设备 " + device.getDeviceCode() + " 缺失时段 " + TimeUtil.format(s) + " ~ " + TimeUtil.format(e)
+                            + "（" + minutes + " 分钟），已标记待处理并通知 " + notifyTarget);
+        }
         Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", pending.getId());
         m.put("startTime", TimeUtil.format(s));
         m.put("endTime", TimeUtil.format(e));
-        m.put("minutes", Duration.between(s, e).toMinutes());
+        m.put("minutes", minutes);
+        m.put("status", pending.getStatus());
+        m.put("notified", pending.getNotified());
+        m.put("notifyTarget", pending.getNotifyTarget());
+        m.put("newlyNotified", newlyNotified);
         return m;
+    }
+
+    @GetMapping("/reconcile-pending")
+    @RequirePerm("ingest:view")
+    public Result<PageResult<ReconcilePending>> reconcilePending(@RequestParam(defaultValue = "1") long page,
+                                                                 @RequestParam(defaultValue = "10") long size,
+                                                                 @RequestParam(required = false) Long deviceId,
+                                                                 @RequestParam(required = false) String status,
+                                                                 @RequestParam(required = false) String startTime,
+                                                                 @RequestParam(required = false) String endTime) {
+        LambdaQueryWrapper<ReconcilePending> w = new LambdaQueryWrapper<>();
+        if (deviceId != null) {
+            w.eq(ReconcilePending::getDeviceId, deviceId);
+        }
+        if (status != null && !status.trim().isEmpty()) {
+            w.eq(ReconcilePending::getStatus, status.trim());
+        }
+        LocalDateTime start = TimeUtil.parseDateTime(startTime);
+        LocalDateTime end = TimeUtil.parseDateTimeEnd(endTime);
+        if (start != null) {
+            w.ge(ReconcilePending::getStartTime, start);
+        }
+        if (end != null) {
+            w.le(ReconcilePending::getEndTime, end);
+        }
+        w.orderByDesc(ReconcilePending::getStartTime);
+        Page<ReconcilePending> p = reconcilePendingMapper.selectPage(
+                new Page<>(Math.max(1, page), Math.min(Math.max(1, size), 100)), w);
+        return Result.ok(new PageResult<>(p.getRecords(), p.getTotal(), p.getCurrent(), p.getSize()));
+    }
+
+    @PostMapping("/reconcile-pending/{id}/resolve")
+    @RequirePerm("ingest:edit")
+    public Result<Void> resolvePending(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
+        ReconcilePending pending = reconcilePendingMapper.selectById(id);
+        if (pending == null) {
+            throw new BusinessException(404, "待处理记录不存在");
+        }
+        if ("RESOLVED".equals(pending.getStatus())) {
+            throw new BusinessException("该缺失时段已处理");
+        }
+        String remark = body == null ? null : str(body.get("remark"));
+        UserSession session = AuthContext.get();
+        LocalDateTime now = LocalDateTime.now();
+        reconcilePendingMapper.update(null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReconcilePending>()
+                        .eq(ReconcilePending::getId, id)
+                        .set(ReconcilePending::getStatus, "RESOLVED")
+                        .set(ReconcilePending::getHandledAt, now)
+                        .set(ReconcilePending::getHandledBy, session == null ? null : session.getUsername())
+                        .set(ReconcilePending::getRemark, remark));
+        operationLogService.log("RECONCILE", "数据接入",
+                "对账缺失待处理 ID=" + id + "（设备 " + pending.getDeviceCode() + "，" + TimeUtil.format(pending.getStartTime())
+                        + " ~ " + TimeUtil.format(pending.getEndTime()) + "）已标记处理" + (remark == null ? "" : "，说明：" + remark));
+        return Result.ok();
+    }
+
+    @PostMapping("/reconcile-pending/notify")
+    @RequirePerm("ingest:edit")
+    public Result<Map<String, Object>> notifyPending(@RequestBody(required = false) Map<String, Object> body) {
+        String notifyTarget = body == null ? null : str(body.get("notifyTarget"));
+        if (notifyTarget == null) {
+            notifyTarget = "系统管理员";
+        }
+        List<ReconcilePending> list;
+        Object idsObj = body == null ? null : body.get("ids");
+        if (idsObj instanceof List<?> raw && !raw.isEmpty()) {
+            List<Long> ids = new ArrayList<>();
+            for (Object o : raw) {
+                ids.add(Long.valueOf(String.valueOf(o)));
+            }
+            list = reconcilePendingMapper.selectList(new LambdaQueryWrapper<ReconcilePending>()
+                    .in(ReconcilePending::getId, ids)
+                    .eq(ReconcilePending::getStatus, "PENDING"));
+        } else {
+            list = reconcilePendingMapper.selectList(new LambdaQueryWrapper<ReconcilePending>()
+                    .eq(ReconcilePending::getStatus, "PENDING"));
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (ReconcilePending p : list) {
+            p.setNotified(1);
+            p.setNotifyTime(now);
+            p.setNotifyTarget(notifyTarget);
+            reconcilePendingMapper.updateById(p);
+        }
+        if (!list.isEmpty()) {
+            operationLogService.log("RECONCILE", "数据接入",
+                    "重新通知对账缺失待处理 " + list.size() + " 条，通知对象：" + notifyTarget);
+        }
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("notified", list.size());
+        res.put("notifyTarget", notifyTarget);
+        return Result.ok(res);
+    }
+
+    @PostMapping("/archive/run")
+    @RequirePerm("ingest:edit")
+    public Result<Map<String, Object>> archiveRun() {
+        int count = archiveService.archivePassRecords();
+        operationLogService.log("ARCHIVE", "数据接入", "手动归档通行记录 " + count + " 条");
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("archivedCount", count);
+        return Result.ok(res);
     }
 
     private static String str(Object o) {

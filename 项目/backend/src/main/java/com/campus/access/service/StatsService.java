@@ -8,11 +8,13 @@ import com.campus.access.common.TimeUtil;
 import com.campus.access.entity.AccessDevice;
 import com.campus.access.entity.AccessPoint;
 import com.campus.access.entity.Building;
+import com.campus.access.entity.Campus;
 import com.campus.access.entity.ReportSummary;
 import com.campus.access.entity.SysDepartment;
 import com.campus.access.mapper.AccessDeviceMapper;
 import com.campus.access.mapper.AccessPointMapper;
 import com.campus.access.mapper.BuildingMapper;
+import com.campus.access.mapper.CampusMapper;
 import com.campus.access.mapper.ReportSummaryMapper;
 import com.campus.access.mapper.StatsMapper;
 import com.campus.access.mapper.SysDepartmentMapper;
@@ -52,6 +54,7 @@ public class StatsService {
     private final AccessDeviceMapper deviceMapper;
     private final AccessPointMapper pointMapper;
     private final BuildingMapper buildingMapper;
+    private final CampusMapper campusMapper;
     private final SysDepartmentMapper deptMapper;
     private final ReportSummaryMapper reportSummaryMapper;
     private final ParamService paramService;
@@ -83,11 +86,11 @@ public class StatsService {
         long todayAnomaly = 0;
         long todayTotal = 0;
         if (!noScope) {
-            todayIn = nvl(statsMapper.countGatePass(start, end, "IN", campusId, deptId));
-            todayOut = nvl(statsMapper.countGatePass(start, end, "OUT", campusId, deptId));
+            todayIn = nvl(statsMapper.countGatePass(start, end, "IN", campusId, null, null, deptId));
+            todayOut = nvl(statsMapper.countGatePass(start, end, "OUT", campusId, null, null, deptId));
             onCampus = nvl(statsMapper.countOnCampus(LocalDateTime.now().minusDays(30), campusId, deptId));
-            todayAnomaly = nvl(statsMapper.countAnomaly(start, end, campusId, deptId));
-            todayTotal = nvl(statsMapper.countTotal(start, end, campusId, deptId));
+            todayAnomaly = nvl(statsMapper.countAnomaly(start, end, campusId, null, null, deptId));
+            todayTotal = nvl(statsMapper.countTotal(start, end, campusId, null, null, deptId));
         }
 
         int onlineMinutes = paramService.getInt("heartbeat_online_minutes", 5);
@@ -326,12 +329,15 @@ public class StatsService {
         }
         LocalDateTime start = startDate.atStartOfDay();
         LocalDateTime end = endDate.atTime(LocalTime.MAX);
+        Long campusId = lng(p.get("campusId"));
+        Long buildingId = lng(p.get("buildingId"));
+        Long pointId = lng(p.get("pointId"));
         UserSession session = accessGuard.current();
         Long deptId = session.isAllScope() ? null : session.getDeptId();
         if (!session.isAllScope() && deptId == null) {
             throw new BusinessException(403, "账号未配置所属院系，无法导出报表");
         }
-        ReportData d = collect(start, end, deptId);
+        ReportData d = collect(start, end, deptId, campusId, buildingId, pointId);
         String typeName = switch (reportType) {
             case "DAILY" -> "日报";
             case "WEEKLY" -> "周报";
@@ -341,6 +347,7 @@ public class StatsService {
         List<List<Object>> infoRows = new ArrayList<>();
         infoRows.add(row("报表类型", typeName));
         infoRows.add(row("统计时间范围", startDate + " ~ " + endDate));
+        infoRows.add(row("统计筛选", filterText(campusId, buildingId, pointId)));
         infoRows.add(row("导出人", session.getRealName() + "(" + session.getUsername() + ")"));
         infoRows.add(row("导出时间", TimeUtil.format(LocalDateTime.now())));
         infoRows.add(row("统计口径", "按通行时间归属，仅统计正常状态记录（待认领、已作废不参与统计）；异常数按异常发生时间统计"));
@@ -364,10 +371,10 @@ public class StatsService {
         }
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = date.atTime(LocalTime.MAX);
-        ReportData d = collect(start, end, null);
+        ReportData d = collect(start, end, null, null, null, null);
 
         List<Map<String, Object>> anomalyTypeDist = new ArrayList<>();
-        for (Map<String, Object> r : statsMapper.selectAnomalyTypeCounts(start, end)) {
+        for (Map<String, Object> r : statsMapper.selectAnomalyTypeCounts(start, end, null, null, null, null)) {
             String type = String.valueOf(val(r, "name"));
             anomalyTypeDist.add(distItem(dictService.name("anomaly_type", type), toLong(val(r, "value"))));
         }
@@ -538,19 +545,20 @@ public class StatsService {
         List<Map<String, Object>> resultDist = new ArrayList<>();
     }
 
-    private ReportData collect(LocalDateTime start, LocalDateTime end, Long deptId) {
+    private ReportData collect(LocalDateTime start, LocalDateTime end, Long deptId,
+                               Long campusId, Long buildingId, Long pointId) {
         ReportData d = new ReportData();
-        d.total = nvl(statsMapper.countTotal(start, end, null, deptId));
-        d.gateIn = nvl(statsMapper.countGatePass(start, end, "IN", null, deptId));
-        d.gateOut = nvl(statsMapper.countGatePass(start, end, "OUT", null, deptId));
-        d.anomalyCount = nvl(statsMapper.countAnomaly(start, end, null, deptId));
+        d.total = nvl(statsMapper.countTotal(start, end, campusId, buildingId, pointId, deptId));
+        d.gateIn = nvl(statsMapper.countGatePass(start, end, "IN", campusId, buildingId, pointId, deptId));
+        d.gateOut = nvl(statsMapper.countGatePass(start, end, "OUT", campusId, buildingId, pointId, deptId));
+        d.anomalyCount = nvl(statsMapper.countAnomaly(start, end, campusId, buildingId, pointId, deptId));
 
         Map<String, Long> dayMap = new TreeMap<>();
-        for (Map<String, Object> r : statsMapper.selectGroup("trend", "%Y-%m-%d", start, end, null, null, null, deptId)) {
+        for (Map<String, Object> r : statsMapper.selectGroup("trend", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId)) {
             dayMap.put(String.valueOf(val(r, "name")), toLong(val(r, "value")));
         }
         Map<String, Long> dayAnomaly = new TreeMap<>();
-        for (Map<String, Object> r : statsMapper.selectAnomalyGroup("%Y-%m-%d", start, end, null, null, null, deptId)) {
+        for (Map<String, Object> r : statsMapper.selectAnomalyGroup("%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId)) {
             dayAnomaly.put(String.valueOf(val(r, "name")), toLong(val(r, "value")));
         }
         for (Map.Entry<String, Long> e : dayMap.entrySet()) {
@@ -563,11 +571,11 @@ public class StatsService {
             item.put("rate", t == 0 ? 0 : Math.round(a * 10000.0 / t) / 100.0);
             d.trend.add(item);
         }
-        d.deptDist = toItems(statsMapper.selectGroup("dept", "%Y-%m-%d", start, end, null, null, null, deptId), null);
-        d.buildingDist = toItems(statsMapper.selectGroup("building", "%Y-%m-%d", start, end, null, null, null, deptId), null);
-        d.modeDist = toItems(statsMapper.selectGroup("mode", "%Y-%m-%d", start, end, null, null, null, deptId), "pass_mode");
-        d.resultDist = toItems(statsMapper.selectGroup("result", "%Y-%m-%d", start, end, null, null, null, deptId), "pass_result");
-        d.hourDist = hourItems(statsMapper.selectGroup("hour", "%Y-%m-%d", start, end, null, null, null, deptId));
+        d.deptDist = toItems(statsMapper.selectGroup("dept", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId), null);
+        d.buildingDist = toItems(statsMapper.selectGroup("building", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId), null);
+        d.modeDist = toItems(statsMapper.selectGroup("mode", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId), "pass_mode");
+        d.resultDist = toItems(statsMapper.selectGroup("result", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId), "pass_result");
+        d.hourDist = hourItems(statsMapper.selectGroup("hour", "%Y-%m-%d", start, end, campusId, buildingId, pointId, deptId));
         for (Map<String, Object> i : d.resultDist) {
             if ("SUCCESS".equals(i.get("name"))) {
                 d.success = toLong(i.get("value"));
@@ -576,6 +584,23 @@ public class StatsService {
             }
         }
         return d;
+    }
+
+    private String filterText(Long campusId, Long buildingId, Long pointId) {
+        List<String> parts = new ArrayList<>();
+        if (campusId != null) {
+            Campus campus = campusMapper.selectById(campusId);
+            parts.add("校区:" + (campus == null ? campusId : campus.getCampusName()));
+        }
+        if (buildingId != null) {
+            Building building = buildingMapper.selectById(buildingId);
+            parts.add("楼宇:" + (building == null ? buildingId : building.getBuildingName()));
+        }
+        if (pointId != null) {
+            AccessPoint point = pointMapper.selectById(pointId);
+            parts.add("点位:" + (point == null ? pointId : point.getPointName()));
+        }
+        return parts.isEmpty() ? "全部" : String.join("；", parts);
     }
 
     private List<Map<String, Object>> toItems(List<Map<String, Object>> rows, String dictCode) {

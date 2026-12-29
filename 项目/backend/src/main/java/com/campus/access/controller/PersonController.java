@@ -122,6 +122,12 @@ public class PersonController {
         if (status == null || (status != 0 && status != 1)) {
             throw new BusinessException("状态参数错误");
         }
+        if (status == 1) {
+            String conflict = personService.findConflict(old, id);
+            if (conflict != null) {
+                throw new BusinessException(conflict);
+            }
+        }
         Person upd = new Person();
         upd.setId(id);
         upd.setStatus(status);

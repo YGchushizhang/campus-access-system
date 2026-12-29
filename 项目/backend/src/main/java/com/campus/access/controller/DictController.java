@@ -6,7 +6,9 @@ import com.campus.access.common.RequirePerm;
 import com.campus.access.common.Result;
 import com.campus.access.entity.AccessDevice;
 import com.campus.access.entity.AccessPoint;
+import com.campus.access.entity.AnomalyHandleLog;
 import com.campus.access.entity.AnomalyRecord;
+import com.campus.access.entity.AnomalyRule;
 import com.campus.access.entity.PassRecord;
 import com.campus.access.entity.Person;
 import com.campus.access.entity.SysDict;
@@ -14,7 +16,9 @@ import com.campus.access.entity.SysDictItem;
 import com.campus.access.entity.SysParam;
 import com.campus.access.mapper.AccessDeviceMapper;
 import com.campus.access.mapper.AccessPointMapper;
+import com.campus.access.mapper.AnomalyHandleLogMapper;
 import com.campus.access.mapper.AnomalyRecordMapper;
+import com.campus.access.mapper.AnomalyRuleMapper;
 import com.campus.access.mapper.PassRecordMapper;
 import com.campus.access.mapper.PersonMapper;
 import com.campus.access.mapper.SysDictItemMapper;
@@ -50,6 +54,8 @@ public class DictController {
     private final PassRecordMapper passRecordMapper;
     private final AccessPointMapper pointMapper;
     private final AnomalyRecordMapper anomalyRecordMapper;
+    private final AnomalyRuleMapper anomalyRuleMapper;
+    private final AnomalyHandleLogMapper anomalyHandleLogMapper;
     private final AccessDeviceMapper deviceMapper;
     private final DictService dictService;
     private final ParamService paramService;
@@ -156,9 +162,11 @@ public class DictController {
             case "point_type":
                 return pointMapper.selectCount(new LambdaQueryWrapper<AccessPoint>().eq(AccessPoint::getPointType, code));
             case "anomaly_type":
-                return anomalyRecordMapper.selectCount(new LambdaQueryWrapper<AnomalyRecord>().eq(AnomalyRecord::getRuleType, code));
+                return anomalyRecordMapper.selectCount(new LambdaQueryWrapper<AnomalyRecord>().eq(AnomalyRecord::getRuleType, code))
+                        + anomalyRuleMapper.selectCount(new LambdaQueryWrapper<AnomalyRule>().eq(AnomalyRule::getRuleType, code));
             case "handle_type":
-                return anomalyRecordMapper.selectCount(new LambdaQueryWrapper<AnomalyRecord>().eq(AnomalyRecord::getHandleType, code));
+                return anomalyRecordMapper.selectCount(new LambdaQueryWrapper<AnomalyRecord>().eq(AnomalyRecord::getHandleType, code))
+                        + anomalyHandleLogMapper.selectCount(new LambdaQueryWrapper<AnomalyHandleLog>().eq(AnomalyHandleLog::getHandleType, code));
             case "comm_type":
                 return deviceMapper.selectCount(new LambdaQueryWrapper<AccessDevice>().eq(AccessDevice::getCommType, code));
             default:
@@ -188,6 +196,9 @@ public class DictController {
                 int v = Integer.parseInt(value);
                 if (v <= 0) {
                     throw new BusinessException("参数值必须为正整数");
+                }
+                if ("log_retain_days".equals(key) && v < 180) {
+                    throw new BusinessException("日志保留天数不得少于 180 天");
                 }
             } catch (NumberFormatException e) {
                 throw new BusinessException("参数值必须为正整数");
