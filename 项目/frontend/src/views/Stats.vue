@@ -417,7 +417,13 @@ const modeOption = computed(() => pieOption(modeItems.value))
 const resultOption = computed(() => pieOption(resultItems.value))
 
 async function exportReport(reportType) {
-  let payload = { reportType }
+  // 导出范围必须与页面当前筛选一致：校区/楼宇/点位一并提交
+  const payload = {
+    reportType,
+    campusId: filters.campusId || undefined,
+    buildingId: filters.buildingId || undefined,
+    pointId: filters.pointId || undefined
+  }
   if (reportType === 'CUSTOM') {
     if (!dateRange.value || dateRange.value.length !== 2) {
       ElMessage.warning('请先选择统计时间范围')

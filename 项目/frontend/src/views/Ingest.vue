@@ -257,9 +257,17 @@
               <el-table-column prop="startTime" label="缺失开始时间" width="180" />
               <el-table-column prop="endTime" label="缺失结束时间" width="180" />
               <el-table-column prop="minutes" label="缺失时长（分钟）" width="160" />
-              <el-table-column label="处理建议">
+              <el-table-column label="处理建议" min-width="220">
                 <template #default>
                   <span class="muted">可通过批量导入补录该时段数据后重新对账复核；无法补齐时登记待处理</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="130" fixed="right">
+                <template #default="{ row }">
+                  <el-tag v-if="row.pending" size="small" type="warning" effect="light">已登记待处理</el-tag>
+                  <el-button v-else link type="primary" size="small" :disabled="!store.hasPerm('ingest:edit')" @click="openPending(row)">
+                    登记待处理
+                  </el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -339,6 +347,35 @@
       <template #footer>
         <el-button @click="claimVisible = false">取消</el-button>
         <el-button type="primary" :loading="claimSubmitting" @click="submitClaim">确认认领</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 对账缺失时段登记待处理 -->
+    <el-dialog v-model="pendingVisible" title="登记对账缺失时段待处理" width="520px" destroy-on-close>
+      <el-form label-width="96px">
+        <el-form-item label="门禁设备">
+          <span>{{ reconcileResult ? reconcileResult.deviceCode + ' · ' + reconcileResult.deviceName : '—' }}</span>
+        </el-form-item>
+        <el-form-item label="缺失时段">
+          <span class="mono">{{ pendingTarget ? pendingTarget.startTime + ' ~ ' + pendingTarget.endTime : '—' }}</span>
+        </el-form-item>
+        <el-form-item label="缺失时长">
+          <span>{{ pendingTarget ? pendingTarget.minutes : 0 }} 分钟</span>
+        </el-form-item>
+        <el-form-item label="登记说明" required>
+          <el-input
+            v-model="pendingForm.opinion"
+            type="textarea"
+            :rows="3"
+            maxlength="240"
+            show-word-limit
+            placeholder="请填写无法补齐的原因与后续跟进方式（必填）"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pendingVisible = false">取消</el-button>
+        <el-button type="primary" :loading="pendingSubmitting" @click="submitPending">确认登记</el-button>
       </template>
     </el-dialog>
 
@@ -587,6 +624,45 @@ async function doReconcile() {
     })
   } finally {
     reconciling.value = false
+  }
+}
+
+// ============ 对账缺失时段登记待处理 ============
+const pendingVisible = ref(false)
+const pendingSubmitting = ref(false)
+const pendingTarget = ref(null)
+const pendingForm = reactive({ opinion: '' })
+
+function openPending(row) {
+  if (!store.hasPerm('ingest:edit')) {
+    ElMessage.warning('当前账号无「导入/认领/对账操作」权限，无法登记待处理')
+    return
+  }
+  pendingTarget.value = row
+  pendingForm.opinion = ''
+  pendingVisible.value = true
+}
+
+async function submitPending() {
+  if (!pendingForm.opinion.trim()) {
+    ElMessage.warning('请填写登记说明')
+    return
+  }
+  pendingSubmitting.value = true
+  try {
+    const task = await request.post('/api/ingest/reconcile/pending', {
+      deviceId: reconcileResult.value ? reconcileResult.value.deviceId : null,
+      startTime: pendingTarget.value.startTime,
+      endTime: pendingTarget.value.endTime,
+      gapMinutes: reconcileResult.value ? reconcileResult.value.gapMinutes : null,
+      opinion: pendingForm.opinion.trim()
+    })
+    pendingTarget.value.pending = true
+    pendingTarget.value.pendingId = task && task.id
+    pendingVisible.value = false
+    ElMessage.success('缺失时段已登记待处理')
+  } finally {
+    pendingSubmitting.value = false
   }
 }
 

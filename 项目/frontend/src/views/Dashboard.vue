@@ -36,10 +36,10 @@
         <div class="stat-sub">点击查看异常待办列表</div>
         <div class="stat-icon"><el-icon><WarningFilled /></el-icon></div>
       </div>
-      <div class="stat-card warn">
+      <div class="stat-card warn" @click="goDevices">
         <div class="stat-label">设备在线率</div>
         <div class="stat-value">{{ ov.deviceOnlineRate || 0 }}%</div>
-        <div class="stat-sub">在线 {{ ov.deviceOnline || 0 }} / 启用 {{ ov.deviceTotal || 0 }} 台（{{ ov.onlineThresholdMinutes || 5 }} 分钟内有上报）</div>
+        <div class="stat-sub">在线 {{ ov.deviceOnline || 0 }} / 启用 {{ ov.deviceTotal || 0 }} 台（{{ ov.onlineThresholdMinutes || 5 }} 分钟内有上报），点击查看离线设备明细</div>
         <div class="stat-icon"><el-icon><Monitor /></el-icon></div>
       </div>
     </div>
@@ -76,6 +76,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import request from '@/api/request'
 import { useUserStore } from '@/stores/user'
@@ -226,6 +227,15 @@ function goRecords() {
 
 function goAnomalies() {
   router.push({ path: '/anomalies', query: { startTime: date.value, endTime: date.value } })
+}
+
+// 设备在线率 → 设备台账（只看启用且离线的设备，便于定位掉线终端）
+function goDevices() {
+  if (!store.hasPerm('base:device')) {
+    ElMessage.info('当前账号无「门禁设备台账」查看权限，请联系管理员分配后查看设备明细')
+    return
+  }
+  router.push({ path: '/base/devices', query: { online: 'false', status: '1' } })
 }
 
 onMounted(init)

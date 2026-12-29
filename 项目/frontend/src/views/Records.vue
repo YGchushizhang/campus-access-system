@@ -533,18 +533,13 @@ async function loadPlans() {
   if (!store.hasPerm('record:plan')) return
   try {
     plans.value = await request.get('/api/query-plans')
-    if (!planId.value) {
-      const def = plans.value.find((p) => p.isDefault === 1)
-      if (def) planId.value = def.id
-    }
   } catch (e) {
     // ignore
   }
 }
 
-function applyPlan(id) {
-  const plan = plans.value.find((p) => p.id === id)
-  if (!plan) return
+// 把方案条件回填到筛选表单（不触发查询）
+function fillFormByPlan(plan) {
   const c = plan.conditions || {}
   filters.name = c.name || ''
   filters.personCode = c.personCode || ''
@@ -561,6 +556,12 @@ function applyPlan(id) {
   if (c.startTime && c.endTime) {
     timeRange.value = [c.startTime, c.endTime]
   }
+}
+
+function applyPlan(id) {
+  const plan = plans.value.find((p) => p.id === id)
+  if (!plan) return
+  fillFormByPlan(plan)
   ElMessage.success('已套用方案：' + plan.name)
   handleQuery()
 }
@@ -594,10 +595,11 @@ async function savePlan() {
 
 async function setDefaultPlan() {
   if (!currentPlan.value) return
-  await request.put('/api/query-plans/' + currentPlan.value.id + '/default')
-  ElMessage.success('已设为默认方案')
+  const id = currentPlan.value.id
+  await request.put('/api/query-plans/' + id + '/default')
+  ElMessage.success('已设为默认方案，下次进入页面将自动套用')
   await loadPlans()
-  planId.value = currentPlan.value ? currentPlan.value.id : null
+  planId.value = id
 }
 
 function renamePlan() {
@@ -707,8 +709,15 @@ onMounted(async () => {
   if (deptLocked.value) {
     filters.deptId = store.user.deptId
   }
+  // 带时间参数的跳转（如概览指标卡）优先使用跳转条件，其余情况自动套用默认方案
+  const hasRouteFilter = !!(route.query.startTime && route.query.endTime)
   applyRouteQuery()
   await loadPlans()
+  const def = plans.value.find((p) => p.isDefault === 1)
+  if (!hasRouteFilter && def) {
+    planId.value = def.id
+    fillFormByPlan(def)
+  }
   await loadRecords()
 })
 

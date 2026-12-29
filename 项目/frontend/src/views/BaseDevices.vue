@@ -122,9 +122,11 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRoute } from 'vue-router'
 import request from '@/api/request'
 import { useUserStore } from '@/stores/user'
 
+const route = useRoute()
 const store = useUserStore()
 const canEdit = computed(() => store.hasPerm('base:device:edit'))
 const options = reactive({ points: [], dicts: {}, params: {} })
@@ -243,6 +245,16 @@ async function copyCredential(cred) {
   }
 }
 
+// 概览指标卡跳转时带上 online/status 过滤条件
+function applyRouteQuery() {
+  const q = route.query || {}
+  if (q.online === 'true') filters.online = true
+  else if (q.online === 'false') filters.online = false
+  if (q.status === '1') filters.status = 1
+  else if (q.status === '0') filters.status = 0
+  if (q.pointId) filters.pointId = Number(q.pointId)
+}
+
 onMounted(async () => {
   const opt = await store.loadOptions().catch(() => null)
   if (opt) {
@@ -250,6 +262,7 @@ onMounted(async () => {
     options.dicts = opt.dicts || {}
     options.params = opt.params || {}
   }
+  applyRouteQuery()
   await loadList()
 })
 </script>
