@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.access.mapper.StatsMapper">
+
+    <sql id="filter">
+        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
+        <if test="buildingId != null"> AND r.building_id = #{buildingId}</if>
+        <if test="pointId != null"> AND r.point_id = #{pointId}</if>
+        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+    </sql>
+
+    <select id="countTotal" resultType="Long">
+        SELECT COUNT(*) FROM pass_record r
+        WHERE r.status = 'NORMAL'
+          AND r.pass_time &gt;= #{start} AND r.pass_time &lt;= #{end}
+        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
+        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+    </select>
+
+    <select id="countGatePass" resultType="Long">
+        SELECT COUNT(*)
+        FROM pass_record r
+        JOIN access_point p ON r.point_id = p.id
+        WHERE r.status = 'NORMAL' AND r.pass_result = 'SUCCESS' AND p.point_type = 'GATE'
+          AND r.direction = #{direction}
+          AND r.pass_time &gt;= #{start} AND r.pass_time &lt;= #{end}
+        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
+        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+    </select>
+
+    <select id="countOnCampus" resultType="Long">
+        SELECT COUNT(*) FROM (
+            SELECT r.person_id, r.direction,
+                   ROW_NUMBER() OVER (PARTITION BY r.person_id ORDER BY r.pass_time DESC, r.id DESC) rn
+            FROM pass_record r
+            JOIN access_point p ON r.point_id = p.id
+            WHERE r.status = 'NORMAL' AND r.pass_result = 'SUCCESS' AND p.point_type = 'GATE'
+              AND r.person_id IS NOT NULL
+              AND r.pass_time &gt;= #{since}
+            <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
+            <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+        ) t WHERE t.rn = 1 AND t.direction = 'IN'
+    </select>
+
+    <select id="countAnomaly" resultType="Long">
+        SELECT COUNT(*)
+        FROM anomaly_record a
+        JOIN pass_record r ON a.record_id = r.id
+        WHERE r.status = 'NORMAL'
+          AND a.occur_time &gt;= #{start} AND a.occur_time &lt;= #{end}
+        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
+        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+    </select>
+
+    <select id="selectAnomalyTypeCounts" resultType="map">
+        SELECT a.rule_type AS name, COUNT(*) AS value
+        FROM anomaly_record a
+        JOIN pass_record r ON a.record_id = r.id
+        WHERE r.status = 'NORMAL'
+          AND a.occur_time &gt;= #{start} AND a.occur_time &lt;= #{end}
+        GROUP BY a.rule_type
+        ORDER BY a.rule_type ASC
+    </select>
+
+    <select id="selectGroup" resultType="map">
+        SELECT
+        <choose>
+            <when test="dim == 'trend'">DATE_FORMAT(r.pass_time, #{fmt})</when>
+            <when test="dim == 'hour'">HOUR(r.pass_time)</when>
+            <when test="dim == 'building'">b.building_name</when>
+            <when test="dim == 'point'">pt.point_name</when>
+            <when test="dim == 'dept'">d.dept_name</when>
+            <when test="dim == 'mode'">r.pass_mode</when>
+            <when test="dim == 'result'">r.pass_result</when>
+            <otherwise>r.point_id</otherwise>
+        </choose> AS name,
+        COUNT(*) AS value
+        FROM pass_record r
+        LEFT JOIN building b ON r.building_id = b.id
+        LEFT JOIN access_point pt ON r.point_id = pt.id
+        LEFT JOIN sys_department d ON r.dept_id = d.id
+        WHERE r.status = 'NORMAL'
+          AND r.pass_time &gt;= #{start} AND r.pass_time &lt;= #{end}
+        <if test="dim == 'dept'"> AND r.dept_id IS NOT NULL</if>
+        <include refid="filter"/>
+        GROUP BY name
+        <choose>
+            <when test="dim == 'trend' or dim == 'hour'">ORDER BY name ASC</when>
+            <otherwise>ORDER BY value DESC</otherwise>
+        </choose>
+        <choose>
+            <when test="dim == 'trend' or dim == 'hour' or dim == 'dept' or dim == 'mode' or dim == 'result'">LIMIT 100</when>
+            <otherwise>LIMIT 15</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectAnomalyGroup" resultType="map">
+        SELECT DATE_FORMAT(a.occur_time, #{fmt}) AS name, COUNT(*) AS value
+        FROM anomaly_record a
+        JOIN pass_record r ON a.record_id = r.id
+        WHERE r.status = 'NORMAL'
+          AND a.occur_time &gt;= #{start} AND a.occur_time &lt;= #{end}
+        <include refid="filter"/>
+        GROUP BY name
+        ORDER BY name ASC
+    </select>
+
+</mapper>

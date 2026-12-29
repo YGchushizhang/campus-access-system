@@ -1,0 +1,20 @@
+# 前端依赖与构建产物
+项目/frontend/node_modules/
+项目/frontend/dist/
+
+# 后端构建产物与运行日志/数据
+项目/backend/target/
+项目/backend/app.log
+项目/backend/data/
+**/*.log
+
+# IDE
+.idea/
+.vscode/
+
+# 旧作业压缩包（文档与代码已在仓库中）
+20261228作业_软件1班第10组.zip
+
+# 临时文件
+_tmp*/
+*.tmp

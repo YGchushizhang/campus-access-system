@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.access.mapper.PassRecordMapper">
+
+    <sql id="voColumns">
+        r.id, r.event_id, r.device_id, r.device_code, r.point_id, r.building_id, r.campus_id, r.dept_id,
+        r.person_id, r.person_key, r.pass_time, r.direction, r.pass_mode, r.pass_result, r.fail_reason,
+        r.snapshot_url, r.status, r.source, r.handle_opinion, r.handle_user, r.handle_time, r.created_at,
+        COALESCE(r.person_name, p.name) AS person_name,
+        p.person_type, p.id_card, p.phone, p.card_no, p.student_no, p.staff_no,
+        COALESCE(p.student_no, p.staff_no, p.id_card, r.person_key) AS person_no,
+        pt.point_name, pt.point_type, b.building_name, c.campus_name, d.dept_name,
+        dv.device_name
+    </sql>
+
+    <sql id="voJoins">
+        FROM pass_record r
+        LEFT JOIN person p ON r.person_id = p.id
+        LEFT JOIN access_point pt ON r.point_id = pt.id
+        LEFT JOIN building b ON r.building_id = b.id
+        LEFT JOIN campus c ON r.campus_id = c.id
+        LEFT JOIN sys_department d ON r.dept_id = d.id
+        LEFT JOIN access_device dv ON r.device_id = dv.id
+    </sql>
+
+    <sql id="queryWhere">
+        <where>
+            <if test="q.startTime != null"> AND r.pass_time &gt;= #{q.startTime}</if>
+            <if test="q.endTime != null"> AND r.pass_time &lt;= #{q.endTime}</if>
+            <if test="q.name != null and q.name != ''">
+                AND (r.person_name LIKE CONCAT('%', #{q.name}, '%') OR p.name LIKE CONCAT('%', #{q.name}, '%'))
+            </if>
+            <if test="q.personCode != null and q.personCode != ''">
+                AND (r.person_key = #{q.personCode}
+                OR r.person_id IN (SELECT id FROM person WHERE card_no = #{q.personCode} OR student_no = #{q.personCode}
+                    OR staff_no = #{q.personCode} OR id_card = #{q.personCode}))
+            </if>
+            <if test="q.deptId != null"> AND r.dept_id = #{q.deptId}</if>
+            <if test="q.campusId != null"> AND r.campus_id = #{q.campusId}</if>
+            <if test="q.buildingId != null"> AND r.building_id = #{q.buildingId}</if>
+            <if test="q.pointId != null"> AND r.point_id = #{q.pointId}</if>
+            <if test="q.direction != null and q.direction != ''"> AND r.direction = #{q.direction}</if>
+            <if test="q.passMode != null and q.passMode != ''"> AND r.pass_mode = #{q.passMode}</if>
+            <if test="q.passResult != null and q.passResult != ''"> AND r.pass_result = #{q.passResult}</if>
+            <if test="q.failReason != null and q.failReason != ''"> AND r.fail_reason = #{q.failReason}</if>
+            <if test="q.status != null and q.status != ''"> AND r.status = #{q.status}</if>
+            <if test="q.source != null and q.source != ''"> AND r.source = #{q.source}</if>
+            <if test="q.personId != null"> AND r.person_id = #{q.personId}</if>
+        </where>
+    </sql>
+
+    <select id="selectRecordPage" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        <include refid="queryWhere"/>
+        ORDER BY ${q.orderBy}
+    </select>
+
+    <select id="selectRecordCount" resultType="long">
+        SELECT COUNT(*)
+        FROM pass_record r
+        LEFT JOIN person p ON r.person_id = p.id
+        <include refid="queryWhere"/>
+    </select>
+
+    <select id="selectRecordList" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        <include refid="queryWhere"/>
+        ORDER BY ${q.orderBy}
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectRecordDetail" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="selectNearby" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        WHERE r.device_id = #{deviceId}
+          AND r.id != #{excludeId}
+          AND r.pass_time &gt;= DATE_SUB(#{passTime}, INTERVAL 5 MINUTE)
+          AND r.pass_time &lt;= DATE_ADD(#{passTime}, INTERVAL 5 MINUTE)
+        ORDER BY r.pass_time DESC, r.id DESC
+        LIMIT 10
+    </select>
+
+    <select id="selectTrace" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        WHERE r.person_id = #{personId}
+          AND r.pass_time &gt;= #{start}
+          AND r.pass_time &lt;= #{end}
+        ORDER BY r.pass_time ASC, r.id ASC
+    </select>
+
+    <select id="selectLastByPersonPoint" resultType="com.campus.access.entity.PassRecord">
+        SELECT * FROM pass_record
+        WHERE person_id = #{personId}
+          AND point_id = #{pointId}
+          AND status = 'NORMAL'
+          AND id != #{excludeId}
+          AND pass_time &lt;= #{before}
+        ORDER BY pass_time DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="countFailInWindow" resultType="int">
+        SELECT COUNT(*) FROM pass_record
+        WHERE person_id = #{personId}
+          AND pass_result = 'FAIL'
+          AND status != 'VOID'
+          AND pass_time &gt;= #{start}
+          AND pass_time &lt;= #{end}
+    </select>
+
+</mapper>
