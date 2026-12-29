@@ -1,0 +1,1693 @@
+openapi: 3.0.3
+info:
+  title: 校园门禁通行记录查询系统接口契约（OpenAPI）
+  version: 1.0.0
+  description: |
+    冻结日期：2026-12-29（G2/G3 阶段，D3 前冻结）；对应后端 spring-boot 服务 8081 端口。
+    统一响应结构：{code, message, data, traceId}；code=0 表示成功。
+    错误码约定：400 参数/业务校验失败、401 未登录或会话超时、403 无权限或超出数据范围、404 资源不存在、409 状态冲突、4001~4005 上报拒收、500 系统异常。
+    鉴权约定：除 /api/auth/login、/api/auth/captcha、/api/open/** 外，均需 Authorization: Bearer <token>；下载接口同时支持 ?token=。
+    权限约定：接口上的 x-permission 为 @RequirePerm 功能权限编码，多个编码为满足其一；数据范围由服务端 AccessGuard 强制。
+    本文件为冻结版契约，变更须先改本文件并通知前后端与测试。
+servers:
+  - url: http://127.0.0.1:8081
+    description: 本机后端服务
+security:
+  - bearerAuth: []
+tags:
+  - name: 认证
+  - name: 设备接入
+  - name: 通行记录
+  - name: 查询方案
+  - name: 导出审计
+  - name: 数据接入
+  - name: 异常识别
+  - name: 关注名单
+  - name: 统计分析
+  - name: 组织机构
+  - name: 设备台账
+  - name: 人员信息
+  - name: 字典参数
+  - name: 用户管理
+  - name: 角色权限
+  - name: 日志
+  - name: 元数据
+paths:
+  /api/auth/captcha:
+    get:
+      tags: [认证]
+      summary: 获取图形验证码
+      security: []
+      responses:
+        '200':
+          description: 返回 captchaId 与 data:image/svg+xml;base64 验证码图片
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+  /api/auth/login:
+    post:
+      tags: [认证]
+      summary: 账号密码与验证码登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, captchaId, captchaCode]
+              properties:
+                username: {type: string}
+                password: {type: string, format: password}
+                captchaId: {type: string}
+                captchaCode: {type: string}
+      responses:
+        '200':
+          description: 登录成功返回 token、user、perms；验证码/密码错误返回 code=400；账号停用或锁定返回 code=403
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+  /api/auth/logout:
+    post:
+      tags: [认证]
+      summary: 退出登录并销毁会话
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/auth/me:
+    get:
+      tags: [认证]
+      summary: 获取当前登录用户与权限集
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/open/events/report:
+    post:
+      tags: [设备接入]
+      summary: 单条通行事件实时上报
+      security:
+        - deviceCredential: []
+      parameters:
+        - name: X-Device-Credential
+          in: header
+          required: true
+          schema: {type: string}
+          description: 设备凭证，与 access_device.credential 比对
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenEvent'
+      responses:
+        '200':
+          description: 成功返回 duplicate/recordId/matched/status；4001 设备未登记、4002 凭证无效、4003 设备停用、4004 字段缺失或非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+  /api/open/events/batch:
+    post:
+      tags: [设备接入]
+      summary: 批量上报/离线补传
+      security:
+        - deviceCredential: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                deviceCode: {type: string}
+                events:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OpenEvent'
+      responses:
+        '200':
+          description: 返回 received/inserted/duplicates/failed/errorSamples；4005 超过单次批量上限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+  /api/records:
+    get:
+      tags: [通行记录]
+      summary: 通行记录多条件组合查询
+      x-permission: record:view
+      parameters:
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - name: name
+          in: query
+          schema: {type: string}
+          description: 姓名关键字
+        - name: personCode
+          in: query
+          schema: {type: string}
+          description: 学号/工号/卡号/证件号
+        - name: deptId
+          in: query
+          schema: {type: integer, format: int64}
+          description: 院系 ID（受限账号传其他院系会被拒绝）
+        - name: campusId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: buildingId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: pointId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: direction
+          in: query
+          schema: {type: string, enum: [IN, OUT]}
+        - name: passMode
+          in: query
+          schema: {type: string, enum: [CARD, FACE, QRCODE, IDCARD]}
+        - name: passResult
+          in: query
+          schema: {type: string, enum: [SUCCESS, FAIL]}
+        - name: status
+          in: query
+          schema: {type: string, enum: [NORMAL, PENDING_CLAIM, VOID]}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sortField
+          in: query
+          schema: {type: string, enum: [passTime, id, personName], default: passTime}
+        - name: sortOrder
+          in: query
+          schema: {type: string, enum: [asc, desc], default: desc}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/records/{id}:
+    get:
+      tags: [通行记录]
+      summary: 记录详情（含同一设备前后 5 分钟临近记录）
+      x-permission: record:view
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/records/trace:
+    get:
+      tags: [通行记录]
+      summary: 人员通行轨迹时间线
+      x-permission: trace:view
+      parameters:
+        - name: personId
+          in: query
+          required: true
+          schema: {type: integer, format: int64}
+        - name: startDate
+          in: query
+          schema: {type: string, format: date}
+        - name: endDate
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/records/{id}/claim:
+    post:
+      tags: [通行记录]
+      summary: 待认领记录认领人员
+      x-permission: ingest:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [personId, opinion]
+              properties:
+                personId: {type: integer, format: int64}
+                opinion: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/records/{id}/void:
+    post:
+      tags: [通行记录]
+      summary: 待认领记录作废
+      x-permission: ingest:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [opinion]
+              properties:
+                opinion: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/query-plans:
+    get:
+      tags: [查询方案]
+      summary: 当前用户常用查询方案列表
+      x-permission: record:plan
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [查询方案]
+      summary: 保存查询方案（每人上限 20 个）
+      x-permission: record:plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, conditions]
+              properties:
+                name: {type: string, maxLength: 50}
+                conditions: {type: object}
+                isDefault: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/query-plans/{id}:
+    put:
+      tags: [查询方案]
+      summary: 修改方案名称/条件/默认标记
+      x-permission: record:plan
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                conditions: {type: object}
+                isDefault: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [查询方案]
+      summary: 删除查询方案
+      x-permission: record:plan
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/query-plans/{id}/default:
+    put:
+      tags: [查询方案]
+      summary: 设为默认查询方案
+      x-permission: record:plan
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/exports/records:
+    post:
+      tags: [导出审计]
+      summary: 提交查询结果导出（按条数门槛同步/异步）
+      x-permission: record:export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 同 /api/records 的查询条件字段；结果为空返回 400
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/exports/{id}:
+    get:
+      tags: [导出审计]
+      summary: 查询导出任务进度/状态
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/exports/{id}/download:
+    get:
+      tags: [导出审计]
+      summary: 下载导出文件
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/DownloadToken'
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/exports/{id}/retry:
+    post:
+      tags: [导出审计]
+      summary: 重试失败/中断的导出任务
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/exports:
+    get:
+      tags: [导出审计]
+      summary: 导出审计记录分页查询
+      x-permission: export:audit
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: userName
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema: {type: string, enum: [RUNNING, SUCCESS, FAILED]}
+        - name: mode
+          in: query
+          schema: {type: string, enum: [SYNC, ASYNC]}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/records/template:
+    get:
+      tags: [数据接入]
+      summary: 下载通行记录导入模板
+      x-permission: ingest:view
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/ingest/records/precheck:
+    post:
+      tags: [数据接入]
+      summary: 通行记录导入上传预校验
+      x-permission: ingest:edit
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/ingest/records/confirm:
+    post:
+      tags: [数据接入]
+      summary: 确认导入预校验批次
+      x-permission: ingest:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batchId]
+              properties:
+                batchId: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/ingest/tasks:
+    get:
+      tags: [数据接入]
+      summary: 最近导入任务列表
+      x-permission: ingest:view
+      parameters:
+        - name: taskType
+          in: query
+          schema: {type: string, enum: [RECORD, PERSON]}
+        - name: limit
+          in: query
+          schema: {type: integer, default: 20}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/rejects:
+    get:
+      tags: [数据接入]
+      summary: 上报拒收日志分页查询
+      x-permission: ingest:view
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: deviceCode
+          in: query
+          schema: {type: string}
+        - name: eventId
+          in: query
+          schema: {type: string}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/reject-logs:
+    get:
+      tags: [数据接入]
+      summary: 最近拒收日志
+      x-permission: ingest:view | base:device
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, default: 20}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/ingest/reconcile:
+    post:
+      tags: [数据接入]
+      summary: 按设备与时间窗口发起离线对账
+      x-permission: ingest:view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, startTime, endTime]
+              properties:
+                deviceId: {type: integer, format: int64}
+                startTime: {type: string}
+                endTime: {type: string}
+                gapMinutes: {type: integer, default: 30, minimum: 1, maximum: 1440}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/anomaly-rules:
+    get:
+      tags: [异常识别]
+      summary: 异常规则列表
+      x-permission: anomaly:view | anomaly:rule | anomaly:handle
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [异常识别]
+      summary: 新增异常规则
+      x-permission: anomaly:rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnomalyRule'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/anomaly-rules/{id}:
+    put:
+      tags: [异常识别]
+      summary: 修改异常规则
+      x-permission: anomaly:rule
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnomalyRule'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [异常识别]
+      summary: 删除未被异常记录引用的规则
+      x-permission: anomaly:rule
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/anomaly-rules/{id}/status:
+    put:
+      tags: [异常识别]
+      summary: 启用/停用异常规则
+      x-permission: anomaly:rule
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/anomalies:
+    get:
+      tags: [异常识别]
+      summary: 异常记录待办列表
+      x-permission: anomaly:view
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: ruleType
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema: {type: string, enum: [PENDING, HANDLED]}
+        - name: pointId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: level
+          in: query
+          schema: {type: string, enum: [HIGH, MEDIUM, LOW]}
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/anomalies/{id}:
+    get:
+      tags: [异常识别]
+      summary: 异常记录详情
+      x-permission: anomaly:view
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/anomalies/{id}/handle:
+    post:
+      tags: [异常识别]
+      summary: 异常处置/再次处置
+      x-permission: anomaly:handle
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handleType, opinion]
+              properties:
+                handleType: {type: string, enum: [VERIFY, NOTIFY, IGNORE, FALSE_POSITIVE]}
+                opinion: {type: string}
+                changeReason: {type: string, description: 已处理记录再次处置时必填}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/watchlist:
+    get:
+      tags: [关注名单]
+      summary: 关注名单分页查询
+      x-permission: anomaly:watch
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema: {type: string, enum: [ACTIVE, EXPIRED, REVOKED]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [关注名单]
+      summary: 新增关注名单
+      x-permission: anomaly:watch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [personId, reason, validFrom]
+              properties:
+                personId: {type: integer, format: int64}
+                reason: {type: string}
+                validFrom: {type: string}
+                validTo: {type: string, nullable: true}
+                remark: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/watchlist/{id}:
+    put:
+      tags: [关注名单]
+      summary: 修改生效中的关注名单
+      x-permission: anomaly:watch
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+                validFrom: {type: string}
+                validTo: {type: string, nullable: true}
+                remark: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/watchlist/{id}/revoke:
+    put:
+      tags: [关注名单]
+      summary: 解除关注名单
+      x-permission: anomaly:watch
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/stats/overview:
+    get:
+      tags: [统计分析]
+      summary: 通行统计概览
+      x-permission: dashboard:view | stats:view
+      parameters:
+        - name: date
+          in: query
+          schema: {type: string, format: date}
+        - name: campusId
+          in: query
+          schema: {type: integer, format: int64}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/stats/analysis:
+    get:
+      tags: [统计分析]
+      summary: 多维统计分析
+      x-permission: stats:view
+      parameters:
+        - name: dimension
+          in: query
+          schema: {type: string, enum: [trend, hour, building, point, dept, mode, result, anomalyRate], default: trend}
+        - name: granularity
+          in: query
+          schema: {type: string, enum: [day, week, month], default: day}
+        - name: startDate
+          in: query
+          schema: {type: string, format: date}
+        - name: endDate
+          in: query
+          schema: {type: string, format: date}
+        - name: campusId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: buildingId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: pointId
+          in: query
+          schema: {type: integer, format: int64}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/stats/report/export:
+    post:
+      tags: [统计分析]
+      summary: 导出统计报表（DAILY/WEEKLY/CUSTOM）
+      x-permission: stats:export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reportType]
+              properties:
+                reportType: {type: string, enum: [DAILY, WEEKLY, CUSTOM]}
+                startDate: {type: string, format: date}
+                endDate: {type: string, format: date}
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/stats/daily-summary/generate:
+    post:
+      tags: [统计分析]
+      summary: 手动生成每日汇总
+      x-permission: stats:export
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date: {type: string, format: date}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/stats/daily-summary:
+    get:
+      tags: [统计分析]
+      summary: 每日汇总记录分页查询
+      x-permission: stats:export
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: startDate
+          in: query
+          schema: {type: string, format: date}
+        - name: endDate
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/stats/daily-summary/{id}/download:
+    get:
+      tags: [统计分析]
+      summary: 下载每日汇总文件
+      x-permission: stats:export
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/DownloadToken'
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/org/depts:
+    get:
+      tags: [组织机构]
+      summary: 院系列表
+      x-permission: base:point
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [组织机构]
+      summary: 新增院系
+      x-permission: base:point:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysDepartment'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/org/depts/{id}:
+    put:
+      tags: [组织机构]
+      summary: 修改院系
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysDepartment'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [组织机构]
+      summary: 删除未被引用的院系
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/org/campuses:
+    get:
+      tags: [组织机构]
+      summary: 校区列表
+      x-permission: base:point | base:device
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [组织机构]
+      summary: 新增校区
+      x-permission: base:point:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campus'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/org/campuses/{id}:
+    put:
+      tags: [组织机构]
+      summary: 修改校区
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Campus'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [组织机构]
+      summary: 删除无楼宇的校区
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/org/buildings:
+    get:
+      tags: [组织机构]
+      summary: 楼宇列表
+      x-permission: base:point | base:device
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [组织机构]
+      summary: 新增楼宇
+      x-permission: base:point:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Building'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/org/buildings/{id}:
+    put:
+      tags: [组织机构]
+      summary: 修改楼宇
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Building'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [组织机构]
+      summary: 删除无门禁点位的楼宇
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/org/points:
+    get:
+      tags: [组织机构]
+      summary: 门禁点位列表
+      x-permission: base:point | base:device
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [组织机构]
+      summary: 新增门禁点位
+      x-permission: base:point:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessPoint'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/org/points/{id}:
+    put:
+      tags: [组织机构]
+      summary: 修改门禁点位
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessPoint'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [组织机构]
+      summary: 删除无记录且无设备的点位
+      x-permission: base:point:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/devices:
+    get:
+      tags: [设备台账]
+      summary: 设备列表（含在线状态）
+      x-permission: base:device | ingest:view
+      parameters:
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: pointId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: status
+          in: query
+          schema: {type: integer, enum: [0, 1]}
+        - name: online
+          in: query
+          schema: {type: boolean}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [设备台账]
+      summary: 登记设备
+      x-permission: base:device:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessDevice'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/devices/{id}:
+    put:
+      tags: [设备台账]
+      summary: 修改设备
+      x-permission: base:device:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessDevice'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [设备台账]
+      summary: 删除未产生通行记录的设备
+      x-permission: base:device:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/devices/{id}/status:
+    put:
+      tags: [设备台账]
+      summary: 启用/停用设备
+      x-permission: base:device:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/persons:
+    get:
+      tags: [人员信息]
+      summary: 人员分页查询
+      x-permission: base:person
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: personType
+          in: query
+          schema: {type: string, enum: [STUDENT, STAFF, VISITOR]}
+        - name: deptId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: status
+          in: query
+          schema: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [人员信息]
+      summary: 新增人员
+      x-permission: base:person:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Person'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/persons/{id}:
+    put:
+      tags: [人员信息]
+      summary: 修改人员
+      x-permission: base:person:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Person'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/persons/{id}/status:
+    put:
+      tags: [人员信息]
+      summary: 启用/停用人员
+      x-permission: base:person:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/persons/import/template:
+    get:
+      tags: [人员信息]
+      summary: 下载人员导入模板
+      x-permission: base:person:import
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/persons/import/precheck:
+    post:
+      tags: [人员信息]
+      summary: 人员导入上传预校验
+      x-permission: base:person:import
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/persons/import/confirm:
+    post:
+      tags: [人员信息]
+      summary: 确认导入人员批次
+      x-permission: base:person:import
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batchId]
+              properties:
+                batchId: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/persons/export:
+    get:
+      tags: [人员信息]
+      summary: 导出人员信息（脱敏）
+      x-permission: base:person:export
+      parameters:
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: personType
+          in: query
+          schema: {type: string}
+        - name: deptId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: status
+          in: query
+          schema: {type: integer}
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/dicts:
+    get:
+      tags: [字典参数]
+      summary: 字典类别及字典项列表
+      x-permission: base:dict
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/dicts/items:
+    post:
+      tags: [字典参数]
+      summary: 新增字典项
+      x-permission: base:dict:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysDictItem'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/dicts/items/{id}:
+    put:
+      tags: [字典参数]
+      summary: 修改字典项
+      x-permission: base:dict:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysDictItem'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [字典参数]
+      summary: 删除未被引用的字典项
+      x-permission: base:dict:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/params:
+    get:
+      tags: [字典参数]
+      summary: 查询参数列表
+      x-permission: base:dict
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/params/{key}:
+    put:
+      tags: [字典参数]
+      summary: 修改查询参数并刷新缓存
+      x-permission: base:dict:edit
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/users:
+    get:
+      tags: [用户管理]
+      summary: 用户分页查询
+      x-permission: system:user
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: roleId
+          in: query
+          schema: {type: integer, format: int64}
+        - name: status
+          in: query
+          schema: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [用户管理]
+      summary: 新增用户
+      x-permission: system:user:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysUserUpsert'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/users/{id}:
+    put:
+      tags: [用户管理]
+      summary: 修改用户
+      x-permission: system:user:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SysUserUpsert'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/users/{id}/status:
+    put:
+      tags: [用户管理]
+      summary: 启用/停用账号（停用立即下线）
+      x-permission: system:user:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: integer, enum: [0, 1]}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/users/{id}/reset-password:
+    put:
+      tags: [用户管理]
+      summary: 重置账号口令（清除失败次数与锁定）
+      x-permission: system:user:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, minLength: 6}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/roles:
+    get:
+      tags: [角色权限]
+      summary: 角色列表
+      x-permission: system:role | system:user | system:log
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    post:
+      tags: [角色权限]
+      summary: 新建角色及权限
+      x-permission: system:role:edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roleCode, roleName]
+              properties:
+                roleCode: {type: string}
+                roleName: {type: string}
+                description: {type: string}
+                perms:
+                  type: array
+                  items: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/roles/{id}:
+    put:
+      tags: [角色权限]
+      summary: 修改角色基本信息/权限
+      x-permission: system:role:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roleName]
+              properties:
+                roleName: {type: string}
+                description: {type: string}
+                perms:
+                  type: array
+                  items: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    delete:
+      tags: [角色权限]
+      summary: 删除无账号引用的非内置角色
+      x-permission: system:role:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/roles/{id}/permissions:
+    get:
+      tags: [角色权限]
+      summary: 获取角色权限编码
+      x-permission: system:role
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+    put:
+      tags: [角色权限]
+      summary: 更新角色菜单与按钮权限
+      x-permission: system:role:edit
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [perms]
+              properties:
+                perms:
+                  type: array
+                  items: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/logs/operation:
+    get:
+      tags: [日志]
+      summary: 操作日志分页查询
+      x-permission: system:log
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: logType
+          in: query
+          schema: {type: string}
+        - name: operator
+          in: query
+          schema: {type: string}
+        - name: result
+          in: query
+          schema: {type: string, enum: [SUCCESS, FAIL, DENIED]}
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/logs/login:
+    get:
+      tags: [日志]
+      summary: 登录日志分页查询
+      x-permission: system:log
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: username
+          in: query
+          schema: {type: string}
+        - name: success
+          in: query
+          schema: {type: integer, enum: [0, 1]}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/logs/operation/export:
+    get:
+      tags: [日志]
+      summary: 导出操作日志
+      x-permission: system:log:export
+      parameters:
+        - name: logType
+          in: query
+          schema: {type: string}
+        - name: operator
+          in: query
+          schema: {type: string}
+        - name: result
+          in: query
+          schema: {type: string}
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/DownloadToken'
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/logs/login/export:
+    get:
+      tags: [日志]
+      summary: 导出登录日志
+      x-permission: system:log:export
+      parameters:
+        - name: username
+          in: query
+          schema: {type: string}
+        - name: success
+          in: query
+          schema: {type: integer}
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/DownloadToken'
+      responses:
+        '200': {$ref: '#/components/responses/File'}
+  /api/meta/options:
+    get:
+      tags: [元数据]
+      summary: 下拉选项与公开业务参数（院系/校区/楼宇/点位/字典/参数）
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/meta/persons:
+    get:
+      tags: [元数据]
+      summary: 人员搜索（按数据范围过滤并脱敏）
+      x-permission: trace:view | ingest:view | base:person
+      parameters:
+        - name: keyword
+          in: query
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer, default: 20, minimum: 1, maximum: 50}
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+  /api/meta/permissions:
+    get:
+      tags: [元数据]
+      summary: 功能权限目录树
+      x-permission: system:role | system:user
+      responses:
+        '200': {$ref: '#/components/responses/Ok'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 登录后返回的会话 Token，放在 Authorization Bearer 请求头中
+    deviceCredential:
+      type: apiKey
+      in: header
+      name: X-Device-Credential
+      description: 门禁设备凭证，对应 access_device.credential
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, format: int64}
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, default: 1, minimum: 1}
+    Size:
+      name: size
+      in: query
+      schema: {type: integer, default: 10, minimum: 1, maximum: 100}
+    StartTime:
+      name: startTime
+      in: query
+      schema: {type: string}
+      description: 开始时间，格式 yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd
+    EndTime:
+      name: endTime
+      in: query
+      schema: {type: string}
+      description: 结束时间，格式 yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd
+    DownloadToken:
+      name: token
+      in: query
+      schema: {type: string}
+      description: 下载接口可选 token 参数，等价于 Authorization Bearer 请求头
+  responses:
+    Ok:
+      description: 统一响应成功（code=0）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Result'
+    Error:
+      description: 统一响应失败（HTTP 状态由鉴权拦截器返回，业务错误返回对应 code）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Result'
+    File:
+      description: Excel 文件流
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema:
+            type: string
+            format: binary
+  schemas:
+    Result:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code: {type: integer, example: 0}
+        message: {type: string, example: success}
+        data:
+          nullable: true
+          description: 业务数据，结构见各接口说明
+        traceId: {type: string, example: a1b2c3d4e5f60708}
+    OpenEvent:
+      type: object
+      required: [eventId, deviceCode, personKey, passTime, direction, passMode, passResult]
+      properties:
+        eventId: {type: string, description: 事件唯一号，幂等去重键}
+        deviceCode: {type: string, description: 设备编号}
+        personKey: {type: string, description: 人员标识（卡号/学号/工号/证件号）}
+        passTime: {type: string, description: 通行时间，yyyy-MM-dd HH:mm:ss}
+        direction: {type: string, enum: [IN, OUT]}
+        passMode: {type: string, enum: [CARD, FACE, QRCODE, IDCARD]}
+        passResult: {type: string, enum: [SUCCESS, FAIL]}
+        failReason: {type: string, nullable: true, enum: [NO_PERMISSION, EXPIRED, VERIFY_FAILED, OTHER]}
+        snapshotUrl: {type: string, nullable: true}
+    AnomalyRule:
+      type: object
+      required: [ruleName, ruleType]
+      properties:
+        ruleCode: {type: string}
+        ruleName: {type: string}
+        ruleType: {type: string, enum: [NO_PERMISSION, OFF_HOURS, MULTI_FAIL, REVERSE_PASS, BLACKLIST, STRANGER]}
+        pointIds: {type: string, description: 适用点位 ID，逗号分隔；空=全部}
+        thresholdCount: {type: integer, minimum: 1, maximum: 60}
+        thresholdMinutes: {type: integer, minimum: 1, maximum: 1440}
+        startTime: {type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'}
+        endTime: {type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'}
+        enabled: {type: integer, enum: [0, 1], default: 1}
+        priority: {type: integer, default: 10}
+        remark: {type: string}
+    Person:
+      type: object
+      required: [name, personType]
+      properties:
+        name: {type: string, maxLength: 32}
+        personType: {type: string, enum: [STUDENT, STAFF, VISITOR]}
+        studentNo: {type: string, maxLength: 32}
+        staffNo: {type: string, maxLength: 32}
+        idCard: {type: string, maxLength: 32}
+        phone: {type: string, maxLength: 20}
+        cardNo: {type: string, maxLength: 32}
+        deptId: {type: integer, format: int64, nullable: true}
+        validFrom: {type: string, format: date}
+        validTo: {type: string, format: date}
+        status: {type: integer, enum: [0, 1]}
+    AccessDevice:
+      type: object
+      required: [deviceCode, deviceName, pointId]
+      properties:
+        deviceCode: {type: string}
+        deviceName: {type: string}
+        model: {type: string}
+        pointId: {type: integer, format: int64}
+        commType: {type: string, enum: [WIRED, WIRELESS, OFFLINE]}
+        credential: {type: string}
+        status: {type: integer, enum: [0, 1]}
+    SysDepartment:
+      type: object
+      required: [deptCode, deptName]
+      properties:
+        deptCode: {type: string}
+        deptName: {type: string}
+        status: {type: integer, enum: [0, 1]}
+    Campus:
+      type: object
+      required: [campusCode, campusName]
+      properties:
+        campusCode: {type: string}
+        campusName: {type: string}
+        status: {type: integer, enum: [0, 1]}
+        sort: {type: integer}
+    Building:
+      type: object
+      required: [buildingCode, buildingName, campusId]
+      properties:
+        buildingCode: {type: string}
+        buildingName: {type: string}
+        campusId: {type: integer, format: int64}
+        status: {type: integer, enum: [0, 1]}
+        sort: {type: integer}
+    AccessPoint:
+      type: object
+      required: [pointCode, pointName, buildingId, pointType]
+      properties:
+        pointCode: {type: string}
+        pointName: {type: string}
+        buildingId: {type: integer, format: int64}
+        pointType: {type: string, enum: [GATE, TEACHING, DORM, LAB]}
+        status: {type: integer, enum: [0, 1]}
+    SysDictItem:
+      type: object
+      required: [dictCode, itemCode, itemName]
+      properties:
+        dictCode: {type: string}
+        itemCode: {type: string}
+        itemName: {type: string}
+        sort: {type: integer}
+        status: {type: integer, enum: [0, 1]}
+        remark: {type: string}
+    SysUserUpsert:
+      type: object
+      required: [username, realName, roleId, dataScope]
+      properties:
+        username: {type: string}
+        password: {type: string, minLength: 6, description: 新增必填；修改时留空表示不改}
+        realName: {type: string}
+        roleId: {type: integer, format: int64}
+        deptId: {type: integer, format: int64, nullable: true}
+        dataScope: {type: string, enum: [ALL, DEPT]}
+        maskEnabled: {type: integer, enum: [0, 1], default: 1}
+        status: {type: integer, enum: [0, 1], default: 1}
