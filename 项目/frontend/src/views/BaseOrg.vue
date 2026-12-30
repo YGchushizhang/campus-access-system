@@ -269,7 +269,7 @@ async function saveCampus() {
   }
   saving.value = true
   try {
-    const payload = { ...campusForm, campusCode: campusForm.campusCode.trim(), campusName: campusForm.campusName.trim() }
+    const payload = { campusCode: campusForm.campusCode.trim(), campusName: campusForm.campusName.trim(), sort: campusForm.sort, status: campusForm.status }
     if (campusForm.id) await request.put('/api/org/campuses/' + campusForm.id, payload)
     else await request.post('/api/org/campuses', payload)
     ElMessage.success('保存成功')
@@ -303,7 +303,7 @@ async function saveBuilding() {
   }
   saving.value = true
   try {
-    const payload = { ...buildingForm, buildingCode: buildingForm.buildingCode.trim(), buildingName: buildingForm.buildingName.trim() }
+    const payload = { buildingCode: buildingForm.buildingCode.trim(), buildingName: buildingForm.buildingName.trim(), campusId: buildingForm.campusId, sort: buildingForm.sort, status: buildingForm.status }
     if (buildingForm.id) await request.put('/api/org/buildings/' + buildingForm.id, payload)
     else await request.post('/api/org/buildings', payload)
     ElMessage.success('保存成功')
@@ -337,7 +337,7 @@ async function savePoint() {
   }
   saving.value = true
   try {
-    const payload = { ...pointForm, pointCode: pointForm.pointCode.trim(), pointName: pointForm.pointName.trim() }
+    const payload = { pointCode: pointForm.pointCode.trim(), pointName: pointForm.pointName.trim(), buildingId: pointForm.buildingId, pointType: pointForm.pointType, status: pointForm.status }
     if (pointForm.id) await request.put('/api/org/points/' + pointForm.id, payload)
     else await request.post('/api/org/points', payload)
     ElMessage.success('保存成功')

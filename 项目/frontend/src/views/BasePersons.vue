@@ -260,7 +260,8 @@ async function save() {
   }
   saving.value = true
   try {
-    const payload = { ...form }
+    // 契约中人员请求体不含 id，主键通过路径传递
+    const { id, ...payload } = form
     if (form.id) await request.put('/api/persons/' + form.id, payload)
     else await request.post('/api/persons', payload)
     ElMessage.success(form.id ? '人员信息已更新' : '人员已新增')

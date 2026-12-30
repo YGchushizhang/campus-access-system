@@ -227,7 +227,9 @@ async function save() {
       remark: form.remark
     }
     if (form.id) {
-      await request.put('/api/watchlist/' + form.id, payload)
+      // 契约中修改关注名单不含 personId（人员不可变更）
+      const { personId, ...updatePayload } = payload
+      await request.put('/api/watchlist/' + form.id, updatePayload)
       ElMessage.success('关注名单已更新')
     } else {
       await request.post('/api/watchlist', payload)

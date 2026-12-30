@@ -156,7 +156,8 @@ async function saveItem() {
   try {
     if (itemForm.id) {
       await request.put('/api/dicts/items/' + itemForm.id, {
-        itemName: itemForm.itemName.trim(), sort: itemForm.sort, status: itemForm.status, remark: itemForm.remark
+        dictCode: itemForm.dictCode, itemCode: itemForm.itemCode, itemName: itemForm.itemName.trim(),
+        sort: itemForm.sort, status: itemForm.status, remark: itemForm.remark
       })
     } else {
       await request.post('/api/dicts/items', {
