@@ -1,0 +1,34 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#F7F9FC', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>测试设计、用例与自动化产物</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>03 / 质量保障</Text>
+  </Box>
+  <Box style={{ padding: '28px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '64px', background: '#E8EFF8', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '20px', color: '#0E3F8C', fontWeight: 'bold' }}>测试策略：基于风险为主、回归为辅、探索式补充；全部用例关联 FR / NFR / AC 编号，按 TC- 与 DEF- 编号管理。</Text>
+    </Box>
+    <Box style={{ height: '376px', flexDirection: 'row', gap: '20px' }}>
+      <Box style={{ width: '580px', height: '376px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '10px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>96 条测试用例（高风险 24 条）</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>功能 64 条：覆盖 M-01～M-10 登录权限、基础信息、上报导入、组合查询与轨迹、导出审计、6 类异常、统计报表与日志页面。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>接口 18 条：包含 12 例越权矩阵（跨角色功能、跨院系查询与越权导出）与 6 例接口契约/错误码/幂等校验。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>性能 6 条 + 安全合规 8 条：NFR-01～NFR-03 测量、口令哈希、三处脱敏、导出留痕 20 条抽样与密钥红线。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>清单：项目/tests/cases/测试用例清单.csv（含完整步骤与预期）。</Text>
+      </Box>
+      <Box style={{ width: '580px', height: '376px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '10px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>单元测试与测试脚本</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>后端 src/test 新增 MaskUtil、TimeUtil、CaptchaService、AnomalyEngine 4 个测试类，共 18 项单元测试，本机 mvn test 全部通过（0 失败 / 0 错误）。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>JMeter 3 份压测脚本：5 组组合查询各 10 次（10 并发）、1 万同步与 5 万异步导出各 3 次、50 并发 1 万条上报含 100 条重复事件号。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>Postman 集合 7 组 41 请求覆盖冻结契约；缺陷清单（DEF-）模板已就绪，当前待执行后登记。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>G4 准入：冒烟 100% · 环境就绪 · 需求定稿 · 用例与数据齐备。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '60px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#FFFFFF', fontWeight: 'bold' }}>准出口径：致命/严重缺陷清零、执行率 100%、通过率 ≥95%、AC-01～AC-18 全部通过、测量记录齐备，结论出具至 07 测试报告。</Text>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>依据：06 测试计划 · 项目/tests/README.md · mvn test 实测结果</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>06 / 09</Text>
+  </Box>
+</Slide>

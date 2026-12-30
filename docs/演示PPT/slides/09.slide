@@ -1,0 +1,25 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '18px', background: '#1E4FA8' }} />
+  <Box style={{ width: '1280px', height: '8px', background: '#E8EFF8' }} />
+  <Box style={{ padding: '56px 72px 0px 72px', flexDirection: 'column', gap: '28px' }}>
+    <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#0E3F8C' }}>交付清单与后续计划</Text>
+    <Box style={{ height: '330px', flexDirection: 'row', gap: '24px' }}>
+      <Box style={{ width: '552px', height: '330px', background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '22px 26px', flexDirection: 'column', gap: '12px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>已在仓库落地的产物</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>流程文档 01～06、08 与团队分工说明；README、OpenAPI 冻结契约、开发规范、走查记录、G2/G3 评审记录。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>源码：SpringBoot 后端、Vue3 前端、24 表初始化 SQL 与模拟数据脚本。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>本次补齐：03 校对签署、模拟数据说明、96 条用例、18 项单元测试、JMeter/Postman、测试样本、一键部署脚本、演示脚本与 PPT、验证留档模板。</Text>
+      </Box>
+      <Box style={{ width: '552px', height: '330px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '22px 26px', flexDirection: 'column', gap: '12px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>按计划后续产出（D6 / D7）</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>07 测试报告（D6 / 01-05）：按 G4 准入后实测结果填写，附 JMeter 测量记录、AC-18 部署演练与导出抽样核对。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>09 交付验收报告（D7 / 01-06）：引用 AC-01～AC-18 执行记录与遗留问题结论。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>10 项目复盘报告（D7 / 01-06）：周煜涵主笔，全员参编；部署验证与回滚演练记录按实际执行留档。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '88px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 32px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>感谢各位老师与同学，敬请批评指正</Text>
+      <Text style={{ fontSize: '18px', color: '#E8EFF8' }}>陈垂琛 · 2027-01-06</Text>
+    </Box>
+  </Box>
+</Slide>

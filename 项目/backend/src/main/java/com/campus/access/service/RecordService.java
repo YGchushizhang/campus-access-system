@@ -131,6 +131,17 @@ public class RecordService {
         return new PageResult<>(result.getRecords(), result.getTotal(), p, sz);
     }
 
+    /** keyset 深分页：基于上一页最后一条记录的(pass_time,id)游标翻页，避免大偏移量扫描 */
+    public PageResult<RecordVO> queryPageAfter(RecordQuery q, LocalDateTime cursorTime, Long cursorId, long size) {
+        long sz = Math.min(Math.max(1, size), 100);
+        List<RecordVO> list = recordMapper.selectRecordAfter(q, cursorTime, cursorId, sz);
+        for (RecordVO vo : list) {
+            accessGuard.maskRecord(vo);
+        }
+        long total = recordMapper.selectRecordCount(q);
+        return new PageResult<>(list, total, 0, sz);
+    }
+
     public List<RecordVO> queryList(RecordQuery q, int offset, int limit, boolean maskAlways) {
         List<RecordVO> list = recordMapper.selectRecordList(q, offset, limit);
         for (RecordVO vo : list) {

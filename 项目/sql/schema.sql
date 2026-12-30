@@ -173,13 +173,16 @@ CREATE TABLE pass_record (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_event_id (event_id),
   KEY idx_time (pass_time),
+  KEY idx_campus_time (campus_id, pass_time),
+  KEY idx_building_time (building_id, pass_time),
   KEY idx_point_time (point_id, pass_time),
   KEY idx_person_time (person_id, pass_time),
   KEY idx_dept_time (dept_id, pass_time),
   KEY idx_direction_mode_time (direction, pass_mode, pass_time),
   KEY idx_result_point_time (pass_result, point_id, pass_time),
   KEY idx_status_time (status, pass_time),
-  KEY idx_device_time (device_id, pass_time)
+  KEY idx_device_time (device_id, pass_time),
+  KEY idx_source_time (source, pass_time)
 ) ENGINE=InnoDB COMMENT='通行记录';
 
 CREATE TABLE reject_log (
@@ -396,3 +399,55 @@ CREATE TABLE sys_param (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_param_key (param_key)
 ) ENGINE=InnoDB COMMENT='查询参数';
+-- =============================================================
+-- 按月归档方案（WBS 3.1 / 3.3，对齐 NFR-01 与 06 测试计划 TG-04/TR-01）
+-- 在线明细查询最长 90 天，数据按月留存 12 个月、可在线回溯；
+-- 归档表 pass_record_archive 与主表结构一致，按自然月归档迁移。
+-- 归档任务由数据库事件调度（月首）触发，与 keyset 深分页共同保障冷热分离与翻页性能。
+-- 重复执行安全：事件用 IF EXISTS 管理；未开启 event_scheduler 时仅注册不运行。
+-- =============================================================
+CREATE TABLE pass_record_archive (
+  id BIGINT PRIMARY KEY,
+  event_id VARCHAR(64) NOT NULL,
+  device_id BIGINT NULL,
+  device_code VARCHAR(32) NOT NULL,
+  point_id BIGINT NOT NULL,
+  building_id BIGINT NOT NULL,
+  campus_id BIGINT NOT NULL,
+  dept_id BIGINT NULL,
+  person_id BIGINT NULL,
+  person_key VARCHAR(64) NULL,
+  person_name VARCHAR(32) NULL,
+  pass_time DATETIME NOT NULL,
+  direction VARCHAR(8) NOT NULL,
+  pass_mode VARCHAR(16) NOT NULL,
+  pass_result VARCHAR(16) NOT NULL,
+  fail_reason VARCHAR(32) NULL,
+  snapshot_url VARCHAR(255) NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'NORMAL',
+  source VARCHAR(16) NOT NULL DEFAULT 'REALTIME',
+  handle_opinion VARCHAR(255) NULL,
+  handle_user VARCHAR(64) NULL,
+  handle_time DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_event_id (event_id),
+  KEY idx_archive_time (pass_time),
+  KEY idx_archive_campus_time (campus_id, pass_time),
+  KEY idx_archive_building_time (building_id, pass_time),
+  KEY idx_archive_person_time (person_id, pass_time)
+) ENGINE=InnoDB COMMENT='通行记录按月归档表';
+
+-- 归档事件：每月 1 日 03:00 将已过 12 个月留存期的明细迁移至归档表后清理主表。
+DELIMITER $$
+DROP EVENT IF EXISTS evt_archive_pass_record$$
+CREATE EVENT evt_archive_pass_record
+ON SCHEDULE EVERY 1 MONTH
+STARTS CURRENT_TIMESTAMP + INTERVAL 1 MONTH + INTERVAL 3 HOUR
+DO BEGIN
+    INSERT INTO pass_record_archive
+        SELECT * FROM pass_record
+        WHERE pass_time < DATE_SUB(CURRENT_DATE, INTERVAL 12 MONTH);
+    DELETE FROM pass_record
+        WHERE pass_time < DATE_SUB(CURRENT_DATE, INTERVAL 12 MONTH);
+END$$
+DELIMITER ;

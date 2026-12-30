@@ -1,9 +1,11 @@
 package com.campus.access.controller;
 
+import com.campus.access.common.BusinessException;
 import com.campus.access.common.OpLog;
 import com.campus.access.common.PageResult;
 import com.campus.access.common.RequirePerm;
 import com.campus.access.common.Result;
+import com.campus.access.common.TimeUtil;
 import com.campus.access.dto.RecordQuery;
 import com.campus.access.dto.RecordVO;
 import com.campus.access.service.RecordService;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
@@ -30,6 +33,17 @@ public class RecordController {
     @OpLog(type = "QUERY", module = "通行记录", content = "多条件组合查询通行记录")
     public Result<PageResult<RecordVO>> query(@RequestParam Map<String, String> params) {
         RecordQuery q = recordService.buildQuery(params, "查询通行记录");
+        boolean cursorMode = params.get("cursorTime") != null && !params.get("cursorTime").isEmpty()
+                && params.get("cursorId") != null && !params.get("cursorId").isEmpty();
+        if (cursorMode) {
+            LocalDateTime cursorTime = TimeUtil.parseDateTime(params.get("cursorTime"));
+            Long cursorId = parseLong(params.get("cursorId"), -1L);
+            if (cursorTime == null || cursorId < 0) {
+                throw new BusinessException("深分页游标格式错误");
+            }
+            long size = parseLong(params.get("size"), 10);
+            return Result.ok(recordService.queryPageAfter(q, cursorTime, cursorId, size));
+        }
         long page = parseLong(params.get("page"), 1);
         long size = parseLong(params.get("size"), 10);
         return Result.ok(recordService.queryPage(q, page, size));
