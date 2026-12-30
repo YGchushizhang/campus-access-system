@@ -24,3 +24,11 @@ _tmp*/
 
 # 本地拉取脚本文件夹（仅本机使用，不上传 GitHub）
 拉取/
+
+# 测试执行结果与部署运行态产物（证据留档按需单独归档，不随代码提交）
+项目/tests/jmeter/results/
+项目/scripts/runtime/
+项目/tools/.persons_cache.txt
+项目/backend/src/test/resources/application-test.yml
+docs/演示PPT/.slidep/
+__pycache__/

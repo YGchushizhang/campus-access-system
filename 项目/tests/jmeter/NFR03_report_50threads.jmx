@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="NFR-03 50并发上报 1万条含100重复事件号" enabled="true">
+      <stringProp name="TestPlan.comments">依据 03 表 5 NFR-03 / AC-05 / 06 TC-PERF-05。使用 项目/testdata/report_events_10000.csv（9900 唯一事件号 + 100 条重复，共 10000 行），50 线程并发POST /api/open/events/report；判据：成功率 ≥99.9%、单条 P95 ≤200ms、落库 9900 条且无重复。运行前设置 DEVICE_CREDENTIAL（从 access_device.credential 获取，不落明文）。</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+        <collectionProp name="Arguments.arguments">
+          <elementProp name="BASE_URL" elementType="Argument"><stringProp name="Argument.name">BASE_URL</stringProp><stringProp name="Argument.value">http://127.0.0.1:8081</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="DEVICE_CREDENTIAL" elementType="Argument"><stringProp name="Argument.name">DEVICE_CREDENTIAL</stringProp><stringProp name="Argument.value">请从 access_device.credential 读取后注入，不写入仓库</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="TESTDATA_FILE" elementType="Argument"><stringProp name="Argument.name">TESTDATA_FILE</stringProp><stringProp name="Argument.value">../testdata/report_events_10000.csv</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+        </collectionProp>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="50并发上报" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp><stringProp name="LoopController.loops">200</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">50</stringProp><stringProp name="ThreadGroup.ramp_time">5</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="1万条上报事件样本" enabled="true">
+          <stringProp name="filename">${TESTDATA_FILE}</stringProp>
+          <stringProp name="fileEncoding">UTF-8</stringProp>
+          <stringProp name="variableNames">eventId,deviceCode,personKey,passTime,direction,passMode,passResult,failReason,snapshotUrl</stringProp>
+          <boolProp name="ignoreFirstLine">true</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">false</boolProp>
+          <boolProp name="stopThread">true</boolProp>
+          <stringProp name="shareMode">shareMode.all</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="设备凭证与JSON请求头" enabled="true">
+          <collectionProp name="HeaderManager.headers">
+            <elementProp name="" elementType="Header"><stringProp name="Header.name">X-Device-Credential</stringProp><stringProp name="Header.value">${DEVICE_CREDENTIAL}</stringProp></elementProp>
+            <elementProp name="" elementType="Header"><stringProp name="Header.name">Content-Type</stringProp><stringProp name="Header.value">application/json</stringProp></elementProp>
+          </collectionProp>
+        </HeaderManager>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="单条通行事件上报" enabled="true">
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.value">{"eventId":"${eventId}","deviceCode":"${deviceCode}","personKey":"${personKey}","passTime":"${passTime}","direction":"${direction}","passMode":"${passMode}","passResult":"${passResult}","failReason":"${failReason}","snapshotUrl":"${snapshotUrl}"}</stringProp><stringProp name="Argument.name"></stringProp></elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.path">${BASE_URL}/api/open/events/report</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+        </HTTPSamplerProxy>
+        <hashTree/>
+        <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="并发上报汇总报告" enabled="true">
+          <objProp><name>saveConfig</name><value class="SampleSaveConfiguration"><time>true</time><latency>true</latency><timestamp>true</timestamp><success>true</success><label>true</label><code>true</code><message>true</message><csv>true</csv></value></objProp>
+          <stringProp name="filename">results/NFR03_report_result.csv</stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
