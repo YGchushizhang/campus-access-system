@@ -24,3 +24,6 @@ _tmp*/
 
 # 本地拉取脚本文件夹（仅本机使用，不上传 GitHub）
 拉取/
+
+# 模拟数据生成中间缓存
+项目/tools/.persons_cache.txt

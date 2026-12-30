@@ -1,4 +1,32 @@
 USE campus_access;
+-- -------------------------------------------------------------
+-- 幂等清理：可重复执行（与 schema.sql 配套，作为测试准入环境就绪脚本）
+-- 按业务依赖逆序清理，避免重复执行导致主键冲突与脏数据残留
+-- -------------------------------------------------------------
+DELETE FROM anomaly_handle_log;
+DELETE FROM anomaly_record;
+DELETE FROM watch_list;
+DELETE FROM query_plan;
+DELETE FROM export_task;
+DELETE FROM import_task;
+DELETE FROM reject_log;
+DELETE FROM pass_record;
+DELETE FROM report_summary;
+DELETE FROM sys_operation_log;
+DELETE FROM sys_login_log;
+DELETE FROM anomaly_rule;
+DELETE FROM sys_param;
+DELETE FROM sys_dict_item;
+DELETE FROM sys_dict;
+DELETE FROM person;
+DELETE FROM access_device;
+DELETE FROM access_point;
+DELETE FROM building;
+DELETE FROM campus;
+DELETE FROM sys_role_permission;
+DELETE FROM sys_user;
+DELETE FROM sys_role;
+DELETE FROM sys_department;
 
 -- 院系
 INSERT INTO sys_department (id, dept_code, dept_name, status) VALUES

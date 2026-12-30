@@ -16,6 +16,9 @@ public interface PassRecordMapper extends BaseMapper<PassRecord> {
 
     long selectRecordCount(@Param("q") RecordQuery q);
 
+    List<RecordVO> selectRecordAfter(@Param("q") RecordQuery q, @Param("cursorTime") LocalDateTime cursorTime,
+                                     @Param("cursorId") Long cursorId, @Param("limit") long limit);
+
     List<RecordVO> selectRecordList(@Param("q") RecordQuery q, @Param("offset") int offset, @Param("limit") int limit);
 
     RecordVO selectRecordDetail(@Param("id") Long id);

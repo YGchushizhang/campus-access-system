@@ -96,6 +96,16 @@ def build(args):
     out = []
     out.append('USE campus_access;')
     out.append('')
+    # 幂等清理：与 base_data.sql 配套，可重复执行，作为测试准入环境就绪脚本
+    # 仅清理本脚本会写入的表；--no-person 模式不写 person，故不清理 person
+    out.append('-- 幂等清理：可重复执行')
+    out.append('DELETE FROM anomaly_handle_log;')
+    out.append('DELETE FROM anomaly_record;')
+    out.append('DELETE FROM watch_list;')
+    out.append('DELETE FROM pass_record;')
+    if not args.no_person:
+        out.append('DELETE FROM person;')
+    out.append('')
     if not args.no_person:
         persons = gen_persons(args.persons)
         out.append('-- 人员模拟数据（%d 人）' % len(persons))
