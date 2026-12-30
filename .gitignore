@@ -35,3 +35,6 @@ __pycache__/
 
 # 本地作业（仅本机使用，不上传 GitHub）
 作业/
+
+# 部署验证证据日志（docs/evidence 需入库留档）
+!docs/evidence/*.log

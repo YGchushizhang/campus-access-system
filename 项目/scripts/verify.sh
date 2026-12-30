@@ -89,7 +89,7 @@ check_v5() {
 
 check_v6() {
   echo "--- V-6 配置与密钥红线检查 ---"
-  if grep -nE '^[[:space:]]*password:[[:space:]]*[^$]' "$REPO_DIR/项目/backend/src/main/resources/application.yml"; then
+  if grep -nE '^[[:space:]]*password:[[:space:]]*[^$[:space:]]' "$REPO_DIR/项目/backend/src/main/resources/application.yml"; then
     die "V-6 FAIL：application.yml 存在非环境变量引用的明文口令"
   fi
   log "application.yml 的 DB_PASSWORD 为环境变量引用"
