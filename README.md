@@ -25,7 +25,7 @@
 │   ├── frontend/                    # Vue3 + Vite + Element Plus 前端
 │   ├── sql/                         # schema.sql / base_data.sql / mock_data.sql
 │   ├── testdata/                    # 1 万导入 / 1 万上报 / 100 重复 / 50 未匹配 / 1000 人员样本
-│   ├── tests/                       # 96 条用例清单、缺陷清单、JMeter、Postman
+│   ├── tests/                       # 100 条用例清单、缺陷清单、JMeter、Postman
 │   ├── scripts/                     # backup / start / stop / rollback / verify 一键脚本
 │   └── tools/                       # gen_mock_data.py / gen_test_data.py / gen_test_cases.py / static_check.py
 ├── .editorconfig
@@ -92,7 +92,7 @@ bash 项目/scripts/stop.sh                  # 停止前后端进程
 - 业务参数：在 `sys_param` 表与「数据字典与参数」页面维护（查询默认/最大跨度、导出同步门槛、日志保留、日报开关等）。
 - 归档与保留：通行记录在线保留最近 `archive_retention_months`（默认 12）个月，每月 1 日 01:30 自动归档到 `pass_record_archive`，在线查询可回溯 12 个月；操作/登录日志每日 02:00 归档超过 `log_retain_days`（默认 180，且不得低于 180）天的记录到对应归档表。可手动调用 `/api/ingest/archive/run`、`/api/logs/archive/run` 补跑。
 - 性能与一致性：通行记录列表用延迟关联分页、导出用游标分批；对账缺失时段写入 `reconcile_pending` 并可通知/处理；导入预校验结果 30 分钟过期；字典引用保护与人员证号有效期内唯一校验已生效。设计补充见 `docs/04-05设计补充_归档_索引_分页.md`。
-- 模拟数据重新生成：`python tools/gen_mock_data.py --out 项目/sql/mock_data.sql`（在项目根目录执行，生成 240 人、约 5491 条通行记录、70 条异常、50 条待认领）。
+- 模拟数据重新生成：`python tools/gen_mock_data.py --out 项目/sql/mock_data.sql`（在项目根目录执行，生成 240 人、约 5400～5500 条通行记录（按生成时刻浮动）、70 条异常、50 条待认领）。
 
 ## 接口契约与开发规范
 
@@ -112,7 +112,7 @@ cd 项目/backend && mvn test
 ## 测试与验证产物（WBS 3.2 / 4.1）
 
 - 模拟数据与样本：[docs/模拟数据说明.md](docs/模拟数据说明.md)、[项目/testdata/README.md](项目/testdata/README.md)；生成脚本 `python 项目/tools/gen_test_data.py`。
-- 测试用例与缺陷清单：96 条用例（功能 64 / 接口 18 含 12 例越权 / 性能 6 / 安全合规 8，高风险 24），清单生成 `python 项目/tools/gen_test_cases.py`；详见 [项目/tests/README.md](项目/tests/README.md)。
+- 测试用例与缺陷清单：100 条用例（功能 68 / 接口 18 含 12 例越权 / 性能 6 / 安全合规 8，高风险 24），清单生成 `python 项目/tools/gen_test_cases.py`；详见 [项目/tests/README.md](项目/tests/README.md)。
 - 后端单元测试：`项目/backend/src/test/java/...`（18 项，`mvn test` 全部通过）。
 - 性能与接口脚本：JMeter 3 份（`项目/tests/jmeter/*.jmx`）、Postman 集合 1 份（7 组 41 请求）。
 - 部署与演练留档：[docs/部署验证与回滚演练记录.md](docs/部署验证与回滚演练记录.md)（V-1～V-6 与 DR-001 模板，待实际部署后据实填写并附证据编号）。
