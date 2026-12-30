@@ -13,12 +13,21 @@
 │   ├── 接口文档.md                  # 接口说明与联调约定
 │   ├── 开发规范.md                  # 分支、提交、走查与静态检查规范
 │   ├── 代码走查记录.md              # 代码走查记录/模板
-│   └── G2-G3评审记录.md             # G2 需求确认与 G3 设计评审记录
+│   ├── G2-G3评审记录.md             # G2 需求确认与 G3 设计评审记录
+│   ├── SRS测试负责人校对与签署.md   # 03 SRS 测试负责人 D3 校对与签署确认
+│   ├── 模拟数据说明.md              # WBS 3.2 数据规模、异常构成与生成方式
+│   ├── 演示脚本.md                  # WBS 5.2 验收演示脚本
+│   ├── 演示PPT/演示PPT.pptx         # WBS 5.2 验收演示 PPT（9 页）
+│   ├── 部署验证与回滚演练记录.md    # 08 §3 V-1～V-6 与回滚演练留档模板
+│   └── templates/                   # 07 测试报告 / 09 交付验收报告模板（D6/D7 据实填写）
 ├── 项目/
-│   ├── backend/                     # SpringBoot 3.3.5 + MyBatis-Plus 后端
+│   ├── backend/                     # SpringBoot 3.3.5 + MyBatis-Plus 后端（含 src/test 单元测试）
 │   ├── frontend/                    # Vue3 + Vite + Element Plus 前端
 │   ├── sql/                         # schema.sql / base_data.sql / mock_data.sql
-│   └── tools/                       # gen_mock_data.py / static_check.py
+│   ├── testdata/                    # 1 万导入 / 1 万上报 / 100 重复 / 50 未匹配 / 1000 人员样本
+│   ├── tests/                       # 96 条用例清单、缺陷清单、JMeter、Postman
+│   ├── scripts/                     # backup / start / stop / rollback / verify 一键脚本
+│   └── tools/                       # gen_mock_data.py / gen_test_data.py / gen_test_cases.py / static_check.py
 ├── .editorconfig
 └── .github/pull_request_template.md
 ```
@@ -58,6 +67,23 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 浏览器访问 `http://127.0.0.1:5173`。演示账号名称为 `admin`、`security`、`counselor`、`auditor`，演示口令按 08 部署手册在启动前确认，仓库不保存明文口令。
 
+### 一键启动 / 停止 / 备份 / 回滚 / 验证（WBS 5.1）
+
+设置环境变量后直接用脚本完成初始化、启动、备份、回滚与验证（详见 [项目/scripts/README.md](项目/scripts/README.md)，对齐 08 Runbook §2～§4）：
+
+```bash
+export DB_USER=<DB_USER>
+export DB_PASSWORD=<DB_PASSWORD>
+
+bash 项目/scripts/start.sh --skip-backup   # 首次部署：初始化 + 构建 + 启动前后端 + 探活
+bash 项目/scripts/verify.sh                # 部署后验证 V-1～V-6 并留档
+bash 项目/scripts/backup.sh                # 数据库与 exports/reports 备份
+bash 项目/scripts/rollback.sh              # 停服 → 恢复最近备份 → 重启 → 验证
+bash 项目/scripts/stop.sh                  # 停止前后端进程
+```
+
+所有敏感配置仅通过环境变量注入，脚本与仓库不含明文口令或设备凭证。
+
 ## 配置说明
 
 - 数据库账号与口令：通过环境变量 `DB_USER`、`DB_PASSWORD` 注入，`application.yml` 不提供明文默认口令。
@@ -73,11 +99,21 @@ npm run dev -- --host 127.0.0.1 --port 5173
 - 代码走查记录：[docs/代码走查记录.md](docs/代码走查记录.md)
 - G2/G3 评审记录：[docs/G2-G3评审记录.md](docs/G2-G3评审记录.md)
 
-提交前执行静态检查：
+提交前执行静态检查与单元测试：
 
 ```bash
 python 项目/tools/static_check.py
+cd 项目/backend && mvn test
 ```
+
+## 测试与验证产物（WBS 3.2 / 4.1）
+
+- 模拟数据与样本：[docs/模拟数据说明.md](docs/模拟数据说明.md)、[项目/testdata/README.md](项目/testdata/README.md)；生成脚本 `python 项目/tools/gen_test_data.py`。
+- 测试用例与缺陷清单：96 条用例（功能 64 / 接口 18 含 12 例越权 / 性能 6 / 安全合规 8，高风险 24），清单生成 `python 项目/tools/gen_test_cases.py`；详见 [项目/tests/README.md](项目/tests/README.md)。
+- 后端单元测试：`项目/backend/src/test/java/...`（18 项，`mvn test` 全部通过）。
+- 性能与接口脚本：JMeter 3 份（`项目/tests/jmeter/*.jmx`）、Postman 集合 1 份（7 组 41 请求）。
+- 部署与演练留档：[docs/部署验证与回滚演练记录.md](docs/部署验证与回滚演练记录.md)（V-1～V-6 与 DR-001 模板，待实际部署后据实填写并附证据编号）。
+- 演示材料：[docs/演示脚本.md](docs/演示脚本.md)、[docs/演示PPT/演示PPT.pptx](docs/演示PPT/演示PPT.pptx)。
 
 ## 流程文档
 
@@ -90,4 +126,4 @@ python 项目/tools/static_check.py
 - [08 部署方案与运维手册（Runbook）](<./08_部署方案与运维手册Runbook.docx>)
 - [团队分工与职责说明](<./团队分工与职责说明.docx>)
 
-> 07 测试报告、09 交付验收报告、10 项目复盘报告按项目计划在 D6/D7 阶段产出，当前未包含在仓库中。
+> 07 测试报告、09 交付验收报告按项目计划在 D6/D7 实测与验收后据实产出，当前仅提供 [docs/templates/](docs/templates/) 下的待填写模板；10 项目复盘报告由周煜涵主笔，D7 交付。

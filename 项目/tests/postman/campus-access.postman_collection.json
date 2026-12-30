@@ -1,0 +1,177 @@
+{
+  "info": {
+    "name": "校园门禁通行记录查询系统 - 接口用例（06 测试计划）",
+    "description": "基于 docs/openapi.yaml（2026-12-29 冻结）与 06 测试计划 §3 接口测试覆盖重点。变量 baseUrl / authCookie / deviceCredential / demoUsername / demoPassword 均需在执行前注入，仓库不保存明文口令与设备凭证。含 12 例越权矩阵（TC-API-01~12）。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://127.0.0.1:8081"},
+    {"key": "authCookie", "value": ""},
+    {"key": "deviceCredential", "value": ""},
+    {"key": "demoUsername", "value": "security"},
+    {"key": "demoPassword", "value": ""},
+    {"key": "captchaId", "value": ""},
+    {"key": "captchaCode", "value": ""}
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "01 认证与会话",
+      "item": [
+        {
+          "name": "01-01 获取验证码 (FR-01)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/captcha"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('code=0 且返回 captchaId 与 base64 SVG', function () {",
+                  "  var j = pm.response.json();",
+                  "  pm.expect(j.code).to.eql(0);",
+                  "  pm.expect(j.data.captchaId).to.be.a('string');",
+                  "  pm.expect(j.data.image).to.include('data:image/svg+xml;base64,');",
+                  "  pm.collectionVariables.set('captchaId', j.data.captchaId);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-02 登录并保存会话 Cookie (FR-01, AC-01)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{demoUsername}}\",\"password\":\"{{demoPassword}}\",\"captchaId\":\"{{captchaId}}\",\"captchaCode\":\"{{captchaCode}}\"}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('登录成功并写入 authCookie', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  var j = pm.response.json();",
+                  "  pm.expect(j.code).to.eql(0);",
+                  "  var cookie = pm.response.headers.get('Set-Cookie');",
+                  "  pm.expect(cookie).to.be.a('string');",
+                  "  pm.collectionVariables.set('authCookie', cookie.split(';')[0]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-03 当前会话信息 (FR-01)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Cookie", "value": "{{authCookie}}"}],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "01-04 退出登录 (FR-01)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Cookie", "value": "{{authCookie}}"}],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 越权矩阵（TC-API-01~12，NFR-05 / AC-02）",
+      "description": "以 counselor / auditor 等受限账号直连接口，逐例验证 100% 被拒绝且 AUTH/DENIED 可按账号追溯。执行前将 demoUsername / demoPassword / authCookie 切换为对应角色。",
+      "item": [
+        {"name": "TC-API-01 counselor 直连 /api/anomalies", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/anomalies"}},
+        {"name": "TC-API-02 auditor 直连 /api/records", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records"}},
+        {"name": "TC-API-03 auditor 提交导出任务", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"startTime\":\"2026-12-23 00:00:00\",\"endTime\":\"2026-12-30 23:59:59\"}"}, "url": "{{baseUrl}}/api/exports/records"}},
+        {"name": "TC-API-04 counselor 跨院系查询 deptId=2", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records?deptId=2&startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}},
+        {"name": "TC-API-05 counselor 越权导出他院系数据", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"deptId\":2,\"startTime\":\"2026-12-23 00:00:00\",\"endTime\":\"2026-12-30 23:59:59\"}"}, "url": "{{baseUrl}}/api/exports/records"}},
+        {"name": "TC-API-06 counselor 调用用户管理接口", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/users"}},
+        {"name": "TC-API-07 counselor 调用角色权限配置接口", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/roles"}},
+        {"name": "TC-API-08 counselor 调用异常规则配置接口", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/anomaly-rules"}},
+        {"name": "TC-API-09 auditor 请求明细类统计维度", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/stats/analysis?dimension=person&startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}},
+        {"name": "TC-API-10 开放上报接口无凭证/错误凭证", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Device-Credential", "value": "invalid-credential"}], "body": {"mode": "raw", "raw": "{\"eventId\":\"AUTH-TEST-001\",\"deviceCode\":\"DEV001\",\"personKey\":\"C100100001\",\"passTime\":\"2026-12-30 09:00:00\",\"direction\":\"IN\",\"passMode\":\"CARD\",\"passResult\":\"SUCCESS\"}"}, "url": "{{baseUrl}}/api/open/events/report"}},
+        {"name": "TC-API-11 未登录访问受保护接口", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/records"}},
+        {
+          "name": "TC-API-12 越权拒绝记录可按账号追溯",
+          "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/logs/operation?keyword=AUTH/DENIED&page=1&size=50"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('返回统一响应结构', function () {", "  var j = pm.response.json();", "  pm.expect(j).to.have.all.keys('code','message','data','traceId');", "});"], "type": "text/javascript"}}]
+        }
+      ]
+    },
+    {
+      "name": "03 通行记录与查询",
+      "item": [
+        {"name": "03-01 多条件组合查询 (FR-12, AC-08)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records?startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59&page=1&size=100&sortField=passTime&sortOrder=desc"}},
+        {"name": "03-02 查询跨度 91 天被阻止 (FR-12)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records?startTime=2026-09-30%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}},
+        {"name": "03-03 人员 7 天轨迹 (FR-13, AC-09)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records/trace?personId=1&startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}},
+        {"name": "03-04 记录详情与临近记录 (FR-14)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/records/1"}},
+        {"name": "03-05 查询方案列表 (FR-15)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/query-plans"}}
+      ]
+    },
+    {
+      "name": "04 数据接入与导入",
+      "item": [
+        {
+          "name": "04-01 单条上报与幂等复测 (FR-08, AC-05, 08 V-5)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Device-Credential", "value": "{{deviceCredential}}"}],
+            "body": {"mode": "raw", "raw": "{\"eventId\":\"DEPLOY-SMOKE-001\",\"deviceCode\":\"DEV001\",\"personKey\":\"C100100001\",\"passTime\":\"2026-12-29 09:00:00\",\"direction\":\"IN\",\"passMode\":\"CARD\",\"passResult\":\"SUCCESS\"}"},
+            "url": "{{baseUrl}}/api/open/events/report"
+          }
+        },
+        {"name": "04-02 批量上报含 100 条重复事件号 (NFR-03)", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Device-Credential", "value": "{{deviceCredential}}"}], "body": {"mode": "file", "file": {"src": "../testdata/report_events_10000.json"}}, "url": "{{baseUrl}}/api/open/events/batch"}},
+        {"name": "04-03 通行记录导入模板 (FR-09)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/ingest/records/template"}},
+        {"name": "04-04 导入任务列表 (FR-09)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/ingest/tasks"}},
+        {"name": "04-05 拒收日志查询 (FR-08)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/ingest/reject-logs"}},
+        {"name": "04-06 离线对账 (FR-10)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/ingest/reconcile?deviceCode=DEV001&startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}}
+      ]
+    },
+    {
+      "name": "05 导出与审计",
+      "item": [
+        {"name": "05-01 提交导出任务 (FR-16, AC-10)", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"startTime\":\"2026-12-23 00:00:00\",\"endTime\":\"2026-12-30 23:59:59\"}"}, "url": "{{baseUrl}}/api/exports/records"}},
+        {"name": "05-02 导出审计查询 (FR-16)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/exports?page=1&size=50"}},
+        {"name": "05-03 导出任务进度 (FR-16)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/exports/1"}},
+        {"name": "05-04 导出任务重试 (FR-16)", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/exports/1/retry"}}
+      ]
+    },
+    {
+      "name": "06 异常识别与规则",
+      "item": [
+        {"name": "06-01 异常规则清单 (FR-17)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/anomaly-rules"}},
+        {"name": "06-02 异常待办列表 (FR-18)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/anomalies?page=1&size=50"}},
+        {"name": "06-03 异常处置 (FR-19)", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"handleType\":\"VERIFY\",\"opinion\":\"已核实为模拟异常样本\"}"}, "url": "{{baseUrl}}/api/anomalies/1/handle"}},
+        {"name": "06-04 关注名单 (FR-20)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/watchlist"}}
+      ]
+    },
+    {
+      "name": "07 统计与日志",
+      "item": [
+        {"name": "07-01 统计概览 (FR-21)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/stats/overview?date=2026-12-30"}},
+        {"name": "07-02 多维统计 (FR-22, NFR-09)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/stats/analysis?dimension=point&startTime=2026-12-23%2000%3A00%3A00&endTime=2026-12-30%2023%3A59%3A59"}},
+        {"name": "07-03 手动生成昨日汇总 (FR-23)", "request": {"method": "POST", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/stats/daily-summary/generate"}},
+        {"name": "07-04 日报列表 (FR-23)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/stats/daily-summary"}},
+        {"name": "07-05 操作日志 (FR-24)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/logs/operation?page=1&size=50"}},
+        {"name": "07-06 登录日志 (FR-24)", "request": {"method": "GET", "header": [{"key": "Cookie", "value": "{{authCookie}}"}], "url": "{{baseUrl}}/api/logs/login?page=1&size=50"}}
+      ]
+    }
+  ]
+}

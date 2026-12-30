@@ -1,0 +1,36 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#F7F9FC', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>模拟数据与测试数据集</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>02 / 数据与性能</Text>
+  </Box>
+  <Box style={{ padding: '28px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '124px', flexDirection: 'row', gap: '20px' }}>
+      <Box style={{ width: '380px', height: '124px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '16px 22px', flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>240</Text>
+        <Text style={{ fontSize: '18px', color: '#4A5568' }}>演示人员（学生 / 教职工 / 访客）</Text>
+      </Box>
+      <Box style={{ width: '380px', height: '124px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '16px 22px', flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>5491</Text>
+        <Text style={{ fontSize: '18px', color: '#4A5568' }}>演示通行记录（覆盖最近 14 天）</Text>
+      </Box>
+      <Box style={{ width: '380px', height: '124px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '16px 22px', flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>70</Text>
+        <Text style={{ fontSize: '18px', color: '#4A5568' }}>异常样本（6 类规则全覆盖）</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '296px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '18px 24px', flexDirection: 'column', gap: '10px' }}>
+      <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>异常样本构成与测试数据集（全部脚本生成）</Text>
+      <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.45 }}>70 条异常 ＝ 无权限 4 ＋ 非工作时段 4 ＋ 短时多次失败 4 ＋ 连续同向 4 ＋ 黑名单 4 ＋ 陌生人员 50；另含 50 条待认领、8 条已作废、2 条关注名单。</Text>
+      <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.45 }}>06 配套样本：1 万条导入样本（9990 成功 / 10 错误行）；1 万条上报样本（9900 唯一事件号 + 100 条重复）；100 条重复事件号专项样本；50 条未匹配样本；1000 条人员导入样本（997 成功 / 3 错误行）。</Text>
+      <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.45 }}>压测规模按 WBS 3.2 上限 5000 人 / 100 万条生成；按 02 RK-07 内存不足降档至 30 万条，并在 07 报告记录实际数据量与测量条件。</Text>
+      <Text style={{ fontSize: '16px', color: '#4A5568' }}>生成脚本：项目/tools/gen_mock_data.py（种子 20261229）、gen_test_data.py（种子 20261230），可重复执行。</Text>
+    </Box>
+    <Box style={{ height: '72px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#FFFFFF', fontWeight: 'bold' }}>合规红线：演示数据与测试样本均不含真实师生个人信息，仓库与配置中明文密钥与真实个人信息出现次数＝0（AC-18）。</Text>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>依据：docs/模拟数据说明.md · 项目/testdata/README.md</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>05 / 09</Text>
+  </Box>
+</Slide>

@@ -1,0 +1,34 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#F7F9FC', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>一键部署、验证与回滚预案</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>03 / 部署与运维</Text>
+  </Box>
+  <Box style={{ padding: '28px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '64px', background: '#E8EFF8', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '20px', color: '#0E3F8C', fontWeight: 'bold' }}>项目/scripts：backup / start / stop / rollback / verify 五个可执行脚本，DB_USER 与 DB_PASSWORD 仅从环境变量注入。</Text>
+    </Box>
+    <Box style={{ height: '376px', flexDirection: 'row', gap: '20px' }}>
+      <Box style={{ width: '580px', height: '376px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '10px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>一键启动与回滚链路</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>启动：依赖探测 → 自动备份 → schema / base_data / mock_data 初始化 → 构建后端 jar → 启动 8081 与 5173 → 探活与代理校验。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>回滚：stop 停服 → 恢复指定 / 最近备份（或 --reinit 重建）→ 可选回退上一稳定 jar → 自动重启 → 重跑 V-1～V-6。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>备份含 mysqldump 全量 SQL 与 exports / reports 本地文件；runtime 目录默认不提交仓库。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>对齐 02 WBS 5.1 与 08 §2 / §4 步骤。</Text>
+      </Box>
+      <Box style={{ width: '580px', height: '376px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '10px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>V-1～V-6 验证与证据留档</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>V-1 后端探活、V-2 前端与代理、V-3 四角色权限冒烟与 12 例越权、V-4 主链路浏览器冒烟、V-5 上报幂等重复执行、V-6 配置与密钥红线检查。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>verify.sh 自动输出 verify_EVP-…log；docs/部署验证与回滚演练记录.md 按执行人、时间、命令输出与证据编号逐项留档，回滚演练编号 DR-001。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>回滚触发条件：探活失败、权限失效、主链路失败、上报幂等失效、数据库初始化报错或出现致命/严重缺陷。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>当前状态：脚本与记录模板已就绪，待实际部署与演练后据实填写。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '60px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#FFFFFF', fontWeight: 'bold' }}>部署判据：按 08 文档本机一次启动成功、V-1～V-6 全通过、回滚可触发且数据恢复方案就绪（NFR-10 / AC-17 / AC-18）。</Text>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>依据：08 部署方案与运维手册 · 项目/scripts/README.md · docs/部署验证与回滚演练记录.md</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>07 / 09</Text>
+  </Box>
+</Slide>

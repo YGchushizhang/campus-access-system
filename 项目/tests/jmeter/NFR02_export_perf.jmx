@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="NFR-02 导出性能（1万同步 / 5万异步各3次）" enabled="true">
+      <stringProp name="TestPlan.comments">依据 03 表 5 NFR-02 / AC-10 / 06 TC-PERF-03、TC-PERF-04。1 万同步导出取最大值 ≤10s；5 万异步导出从提交到可下载 ≤60s。修改 EXPIRE_START/EXPIRE_END 与 AUTH_COOKIE 后执行；结果保存至 results/NFR02_export_result.csv。</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+        <collectionProp name="Arguments.arguments">
+          <elementProp name="BASE_URL" elementType="Argument"><stringProp name="Argument.name">BASE_URL</stringProp><stringProp name="Argument.value">http://127.0.0.1:8081</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="AUTH_COOKIE" elementType="Argument"><stringProp name="Argument.name">AUTH_COOKIE</stringProp><stringProp name="Argument.value">请替换为登录后的会话 Cookie</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="START_TIME" elementType="Argument"><stringProp name="Argument.name">START_TIME</stringProp><stringProp name="Argument.value">2026-12-23 00:00:00</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="END_TIME" elementType="Argument"><stringProp name="Argument.name">END_TIME</stringProp><stringProp name="Argument.value">2026-12-30 23:59:59</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+          <elementProp name="SYNC_THRESHOLD" elementType="Argument"><stringProp name="Argument.name">SYNC_THRESHOLD</stringProp><stringProp name="Argument.value">10000</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+        </collectionProp>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="导出3次测量" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp><stringProp name="LoopController.loops">3</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp><stringProp name="ThreadGroup.ramp_time">0</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="会话与JSON请求头" enabled="true">
+          <collectionProp name="HeaderManager.headers">
+            <elementProp name="" elementType="Header"><stringProp name="Header.name">Cookie</stringProp><stringProp name="Header.value">${AUTH_COOKIE}</stringProp></elementProp>
+            <elementProp name="" elementType="Header"><stringProp name="Header.name">Content-Type</stringProp><stringProp name="Header.value">application/json</stringProp></elementProp>
+          </collectionProp>
+        </HeaderManager>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="1万条同步导出提交" enabled="true">
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.value">{"startTime":"${START_TIME}","endTime":"${END_TIME}","size":10000,"syncThreshold":${SYNC_THRESHOLD}}</stringProp><stringProp name="Argument.name"></stringProp></elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.path">${BASE_URL}/api/exports/records</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+        </HTTPSamplerProxy>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="5万条异步导出提交（超同步门槛）" enabled="true">
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument"><boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.value">{"startTime":"${START_TIME}","endTime":"${END_TIME}","size":50000,"syncThreshold":10000}</stringProp><stringProp name="Argument.name"></stringProp></elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.path">${BASE_URL}/api/exports/records</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <elementProp name="HTTPsampler.ResponseAssertion" elementType="Assertion" guiclass="AssertionGui" testclass="Assertion" testname="断言任务ID" enabled="true">
+            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+            <stringProp name="Assertion.test_type">2</stringProp>
+            <collectionProp name="Asserion.test_strings"><stringProp name="-1">taskId</stringProp></collectionProp>
+          </elementProp>
+        </HTTPSamplerProxy>
+        <hashTree/>
+        <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="导出汇总报告" enabled="true">
+          <objProp><name>saveConfig</name><value class="SampleSaveConfiguration"><time>true</time><latency>true</latency><timestamp>true</timestamp><success>true</success><label>true</label><code>true</code><message>true</message><csv>true</csv></value></objProp>
+          <stringProp name="filename">results/NFR02_export_result.csv</stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

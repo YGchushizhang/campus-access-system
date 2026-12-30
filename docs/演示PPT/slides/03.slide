@@ -1,0 +1,38 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#F7F9FC', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>项目背景、目标与范围基线</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>01 / 需求基线</Text>
+  </Box>
+  <Box style={{ padding: '28px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '64px', background: '#E8EFF8', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '20px', color: '#0E3F8C', fontWeight: 'bold' }}>业务目标：把「导出原始流水后人工筛选」变为组合条件一次查询，并形成异常「发现—处置—留痕」闭环。</Text>
+    </Box>
+    <Box style={{ height: '400px', flexDirection: 'row', gap: '20px' }}>
+      <Box style={{ width: '380px', height: '400px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 22px', flexDirection: 'column', gap: '12px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>范围基线（含）</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>7 个业务模块、24 条功能需求 FR-01～FR-24：认证与权限、基础信息、数据接入、通行记录查询、异常识别与预警、统计分析、系统管理，以及 Vue3 管理端（PC）。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>10 条非功能需求 NFR-01～NFR-10 覆盖性能、安全、合规、兼容性、可靠性、统计一致与部署可复现，均带测量条件。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>对应 02 WBS 18 个工作包，AC-16 核对无遗漏。</Text>
+      </Box>
+      <Box style={{ width: '380px', height: '400px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 22px', flexDirection: 'column', gap: '12px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>验收标准（可观察）</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>AC-01～AC-18 与表 4、表 5 双向覆盖：FR-01～FR-24 全部有验收引用，NFR-01～NFR-10 逐条对应 AC 编号。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>验收方式限「演示 / 测试 / 文档检查」三类；越权用例 100% 被拒绝、导出留痕率 100%、10 组统计与明细差异＝0。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>G2 已冻结基线，变更走 03 表 8 审批。</Text>
+      </Box>
+      <Box style={{ width: '380px', height: '400px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 22px', flexDirection: 'column', gap: '12px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>明确排除项</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>闸机硬件驱动与远程开门、人脸识别算法研发、实时视频监控调阅、访客预约审批、学工/人事正式对接、移动端 App。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>生产级门禁平台替换、等保测评与国产化适配均不在范围；访客仅作人员类别录入，通行方式仅作字段展示与统计。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>依据 03 表 2、06 §2.2、AC-17。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '56px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#FFFFFF', fontWeight: 'bold' }}>测试负责人 D3 校对结论：编号完整、双向覆盖齐备、口径与 OpenAPI 冻结契约一致，G2 基线可冻结。</Text>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>依据：03 SRS V1.0 · docs/SRS测试负责人校对与签署.md</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>03 / 09</Text>
+  </Box>
+</Slide>

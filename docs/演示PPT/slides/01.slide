@@ -1,0 +1,39 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ position: 'relative', width: '1280px', height: '720px', flexDirection: 'column' }}>
+    <Box style={{ width: '1280px', height: '18px', background: '#1E4FA8' }} />
+    <Box style={{ width: '1280px', height: '8px', background: '#E8EFF8' }} />
+    <Box style={{ padding: '76px 72px 0px 72px', flexDirection: 'column', gap: '28px' }}>
+      <Box style={{ flexDirection: 'row', alignItems: 'center', gap: '16px' }}>
+        <Box style={{ padding: '8px 18px', background: '#E8EFF8', borderRadius: '4px' }}>
+          <Text style={{ fontSize: '20px', color: '#1E4FA8', fontWeight: 'bold' }}>课程实训 · G6 验收演示</Text>
+        </Box>
+        <Text style={{ fontSize: '18px', color: '#4A5568' }}>SRS-CACS-001 · V1.0 需求基线</Text>
+      </Box>
+      <Text style={{ fontSize: '58px', fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2 }}>
+        基于 SpringBoot 和 Vue3 的<br />校园门禁通行记录查询系统
+      </Text>
+      <Text style={{ fontSize: '24px', color: '#4A5568', lineHeight: 1.4 }}>
+        Design and Implementation of Campus Access Pass Record Query System based on SpringBoot and Vue3
+      </Text>
+      <Box style={{ width: '112px', height: '4px', background: '#1E4FA8', marginTop: '8px' }} />
+      <Box style={{ flexDirection: 'row', gap: '56px', marginTop: '24px' }}>
+        <Box style={{ flexDirection: 'column', gap: '8px' }}>
+          <Text style={{ fontSize: '16px', color: '#4A5568' }}>汇报人（测试 / 部署 / 文档）</Text>
+          <Text style={{ fontSize: '24px', color: '#1A2230', fontWeight: 'bold' }}>陈垂琛</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', gap: '8px' }}>
+          <Text style={{ fontSize: '16px', color: '#4A5568' }}>项目团队</Text>
+          <Text style={{ fontSize: '24px', color: '#1A2230', fontWeight: 'bold' }}>周煜涵 · 梁沛豪 · 杜俊驰 · 陈垂琛</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', gap: '8px' }}>
+          <Text style={{ fontSize: '16px', color: '#4A5568' }}>演示日期</Text>
+          <Text style={{ fontSize: '24px', color: '#1A2230', fontWeight: 'bold' }}>2027-01-06（D7）</Text>
+        </Box>
+      </Box>
+    </Box>
+    <Box style={{ position: 'absolute', left: 0, bottom: 0, width: '1280px', height: '96px', background: '#F0F5FC', padding: '28px 72px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#4A5568' }}>全部演示数据由脚本生成，不含真实师生个人信息</Text>
+      <Text style={{ fontSize: '18px', color: '#1E4FA8', fontWeight: 'bold' }}>SpringBoot 3.3.5 · Vue3 · MySQL 8</Text>
+    </Box>
+  </Box>
+</Slide>

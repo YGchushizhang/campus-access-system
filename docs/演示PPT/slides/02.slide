@@ -1,0 +1,40 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>目录</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>CONTENTS</Text>
+  </Box>
+  <Box style={{ padding: '32px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '20px' }}>
+    <Box style={{ height: '120px', background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 28px', flexDirection: 'row', alignItems: 'center', gap: '28px' }}>
+      <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>01</Text>
+      <Box style={{ flexDirection: 'column', gap: '8px', width: '980px' }}>
+        <Text style={{ fontSize: '26px', fontWeight: 'bold', color: '#1A2230' }}>项目背景、目标与范围基线</Text>
+        <Text style={{ fontSize: '20px', color: '#4A5568' }}>7 个业务模块、24 条功能需求、10 条非功能需求与 18 条验收标准，FR/NFR 与 AC 双向覆盖。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '120px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 28px', flexDirection: 'row', alignItems: 'center', gap: '28px' }}>
+      <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>02</Text>
+      <Box style={{ flexDirection: 'column', gap: '8px', width: '980px' }}>
+        <Text style={{ fontSize: '26px', fontWeight: 'bold', color: '#1A2230' }}>系统架构、核心功能与模拟数据</Text>
+        <Text style={{ fontSize: '20px', color: '#4A5568' }}>SpringBoot 3.3.5 + Vue3 + MySQL 8；240 人、5491 条通行记录、70 条异常样本与 6 类测试数据集。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '120px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 28px', flexDirection: 'row', alignItems: 'center', gap: '28px' }}>
+      <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>03</Text>
+      <Box style={{ flexDirection: 'column', gap: '8px', width: '980px' }}>
+        <Text style={{ fontSize: '26px', fontWeight: 'bold', color: '#1A2230' }}>测试设计、部署脚本与回滚演练</Text>
+        <Text style={{ fontSize: '20px', color: '#4A5568' }}>96 条用例、18 项单元测试、3 份 JMeter 脚本；一键启动/停止/备份/回滚/验证与 V-1～V-6 留档。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '120px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 28px', flexDirection: 'row', alignItems: 'center', gap: '28px' }}>
+      <Text style={{ fontSize: '48px', fontWeight: 'bold', color: '#1E4FA8' }}>04</Text>
+      <Box style={{ flexDirection: 'column', gap: '8px', width: '980px' }}>
+        <Text style={{ fontSize: '26px', fontWeight: 'bold', color: '#1A2230' }}>现场演示主线与交付清单</Text>
+        <Text style={{ fontSize: '20px', color: '#4A5568' }}>8 步演示覆盖 AC-01～AC-18；十份流程文档与测试/部署/数据产物齐套情况。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>校园门禁通行记录查询系统 · 验收演示</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>02 / 09</Text>
+  </Box>
+</Slide>

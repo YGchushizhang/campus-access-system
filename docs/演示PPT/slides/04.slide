@@ -1,0 +1,53 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#F7F9FC', padding: '0px', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '72px', background: '#1E4FA8', padding: '0px 48px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: '32px', fontWeight: 'bold', color: '#FFFFFF' }}>系统架构与核心模块</Text>
+    <Text style={{ fontSize: '16px', color: '#E8EFF8' }}>02 / 架构设计</Text>
+  </Box>
+  <Box style={{ padding: '28px 48px 0px 48px', height: '580px', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '60px', background: '#E8EFF8', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '20px', color: '#0E3F8C', fontWeight: 'bold' }}>技术栈：SpringBoot 3.3.5 + MyBatis-Plus 3.5.7 + Vue3 / Vite / Element Plus + MySQL 8（utf8mb4），单机本地部署。</Text>
+    </Box>
+    <Box style={{ height: '100px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '14px 20px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Box style={{ width: '200px', height: '72px', background: '#F0F5FC', borderRadius: '4px', padding: '10px 14px', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '18px', color: '#0E3F8C', fontWeight: 'bold' }}>Vue3 管理端</Text>
+        <Text style={{ fontSize: '14px', color: '#4A5568' }}>17 个业务页面 · 5173</Text>
+      </Box>
+      <Text style={{ fontSize: '24px', color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+      <Box style={{ width: '200px', height: '72px', background: '#F0F5FC', borderRadius: '4px', padding: '10px 14px', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '18px', color: '#0E3F8C', fontWeight: 'bold' }}>Vite 代理</Text>
+        <Text style={{ fontSize: '14px', color: '#4A5568' }}>/api 与 /snapshots</Text>
+      </Box>
+      <Text style={{ fontSize: '24px', color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+      <Box style={{ width: '200px', height: '72px', background: '#F0F5FC', borderRadius: '4px', padding: '10px 14px', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '18px', color: '#0E3F8C', fontWeight: 'bold' }}>SpringBoot 8081</Text>
+        <Text style={{ fontSize: '14px', color: '#4A5568' }}>拦截 · 服务 · 异常引擎</Text>
+      </Box>
+      <Text style={{ fontSize: '24px', color: '#1E4FA8', fontWeight: 'bold' }}>→</Text>
+      <Box style={{ width: '200px', height: '72px', background: '#F0F5FC', borderRadius: '4px', padding: '10px 14px', justifyContent: 'center' }}>
+        <Text style={{ fontSize: '18px', color: '#0E3F8C', fontWeight: 'bold' }}>MySQL 8 · 24 表</Text>
+        <Text style={{ fontSize: '14px', color: '#4A5568' }}>复合索引 · 唯一事件号</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '280px', flexDirection: 'row', gap: '20px' }}>
+      <Box style={{ width: '580px', height: '280px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '8px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>后端 12 个模块（M-01～M-12）</Text>
+        <Text style={{ fontSize: '17px', color: '#1A2230', lineHeight: 1.45 }}>认证与权限、基础信息管理、通行数据接入、多条件查询与轨迹、导出与审计、异常识别与预警、统计分析、操作与登录日志。</Text>
+        <Text style={{ fontSize: '17px', color: '#1A2230', lineHeight: 1.45 }}>异常规则引擎覆盖 6 类规则（无权限、非工作时段含跨零点、短时多次失败、连续同向、黑名单、陌生人员），同一事件同一规则不重复生成。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>异步导出与每日 00:05 定时汇总由 M-11 异步与定时作业承载。</Text>
+      </Box>
+      <Box style={{ width: '580px', height: '280px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '8px' }}>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>接口契约与合规控制</Text>
+        <Text style={{ fontSize: '17px', color: '#1A2230', lineHeight: 1.45 }}>docs/openapi.yaml（OpenAPI 3.0.3，2026-12-29 冻结）定义统一响应 code / message / data / traceId 与 400 / 401 / 403 / 404 / 409 / 4001～4005 错误码。</Text>
+        <Text style={{ fontSize: '17px', color: '#1A2230', lineHeight: 1.45 }}>服务端按账号数据范围（全校 / 本院系）过滤，证件号与手机号前 3 后 4 位脱敏；导出留痕率 100%，越权拒绝记入 AUTH/DENIED 操作日志。</Text>
+        <Text style={{ fontSize: '16px', color: '#4A5568' }}>DB_PASSWORD 仅通过环境变量注入；口令 BCrypt 哈希存储。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: '44px', background: '#0E3F8C', borderRadius: '6px', padding: '0px 24px', justifyContent: 'center' }}>
+      <Text style={{ fontSize: '18px', color: '#FFFFFF', fontWeight: 'bold' }}>数据库 24 张表以 uk_event_id 保障上报幂等，5 组复合索引覆盖 NFR-01 典型组合查询。</Text>
+    </Box>
+  </Box>
+  <Box style={{ width: '1280px', height: '68px', padding: '0px 48px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontSize: '14px', color: '#4A5568' }}>依据：04 系统设计文档 · 05 ADR-001～008 · docs/openapi.yaml</Text>
+    <Text style={{ fontSize: '14px', color: '#1E4FA8', fontWeight: 'bold' }}>04 / 09</Text>
+  </Box>
+</Slide>
