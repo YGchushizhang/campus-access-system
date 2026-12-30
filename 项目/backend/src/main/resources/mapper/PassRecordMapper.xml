@@ -53,13 +53,6 @@
         </where>
     </sql>
 
-    <select id="selectRecordPage" resultType="com.campus.access.dto.RecordVO">
-        SELECT <include refid="voColumns"/>
-        <include refid="voJoins"/>
-        <include refid="queryWhere"/>
-        ORDER BY ${q.orderBy}
-    </select>
-
     <select id="selectRecordCount" resultType="long">
         SELECT COUNT(*)
         FROM pass_record r
@@ -81,12 +74,86 @@
         LIMIT #{limit}
     </select>
 
+    <select id="selectRecordIdPage" resultType="long">
+        SELECT r.id
+        FROM pass_record r
+        LEFT JOIN person p ON r.person_id = p.id
+        <include refid="queryWhere"/>
+        ORDER BY ${q.orderBy}
+        LIMIT #{offset}, #{limit}
+    </select>
+
     <select id="selectRecordList" resultType="com.campus.access.dto.RecordVO">
         SELECT <include refid="voColumns"/>
         <include refid="voJoins"/>
         <include refid="queryWhere"/>
         ORDER BY ${q.orderBy}
         LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectRecordByIds" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        WHERE r.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY ${q.orderBy}
+    </select>
+
+    <select id="selectRecordListByCursor" resultType="com.campus.access.dto.RecordVO">
+        SELECT <include refid="voColumns"/>
+        <include refid="voJoins"/>
+        <include refid="queryWhere"/>
+        <if test="cursor != null">
+            <choose>
+                <when test="sortKind == 'id'">
+                    AND r.id
+                    <choose><when test="desc">&lt;</when><otherwise>&gt;</otherwise></choose>
+                    #{cursor.id}
+                </when>
+                <when test="sortKind == 'passTime'">
+                    AND (
+                    r.pass_time <choose><when test="desc">&lt;</when><otherwise>&gt;</otherwise></choose> #{cursor.passTime}
+                    OR (r.pass_time = #{cursor.passTime} AND r.id <choose><when test="desc">&lt;</when><otherwise>&gt;</otherwise></choose> #{cursor.id})
+                    )
+                </when>
+                <otherwise>
+                    <choose>
+                        <when test="desc">
+                            <choose>
+                                <when test="cursor.personName == null">
+                                    AND (COALESCE(r.person_name, p.name) IS NULL AND r.id &lt; #{cursor.id})
+                                </when>
+                                <otherwise>
+                                    AND (
+                                    COALESCE(r.person_name, p.name) &lt; #{cursor.personName}
+                                    OR (COALESCE(r.person_name, p.name) = #{cursor.personName} AND r.id &lt; #{cursor.id})
+                                    OR COALESCE(r.person_name, p.name) IS NULL
+                                    )
+                                </otherwise>
+                            </choose>
+                        </when>
+                        <otherwise>
+                            <choose>
+                                <when test="cursor.personName == null">
+                                    AND (
+                                    (COALESCE(r.person_name, p.name) IS NULL AND r.id &gt; #{cursor.id})
+                                    OR COALESCE(r.person_name, p.name) IS NOT NULL
+                                    )
+                                </when>
+                                <otherwise>
+                                    AND (
+                                    COALESCE(r.person_name, p.name) &gt; #{cursor.personName}
+                                    OR (COALESCE(r.person_name, p.name) = #{cursor.personName} AND r.id &gt; #{cursor.id})
+                                    )
+                                </otherwise>
+                            </choose>
+                        </otherwise>
+                    </choose>
+                </otherwise>
+            </choose>
+        </if>
+        ORDER BY ${q.orderBy}
+        LIMIT #{limit}
     </select>
 
     <select id="selectRecordDetail" resultType="com.campus.access.dto.RecordVO">

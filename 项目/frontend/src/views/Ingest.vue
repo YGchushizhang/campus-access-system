@@ -650,7 +650,7 @@ async function submitPending() {
   }
   pendingSubmitting.value = true
   try {
-    const task = await request.post('/api/ingest/reconcile/pending', {
+    const task = await request.post('/api/ingest/reconcile-pending', {
       deviceId: reconcileResult.value ? reconcileResult.value.deviceId : null,
       startTime: pendingTarget.value.startTime,
       endTime: pendingTarget.value.endTime,

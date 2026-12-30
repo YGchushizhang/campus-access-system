@@ -301,13 +301,16 @@ public class ImportService {
         cleanupStages();
         saveImportTask(stage.batchId, "RECORD", fileName, stage.total, stage.rows.size(), 0,
                 stage.errors.size(), "PRECHECKED", stage.errors);
-        return buildPrecheckResult(stage.batchId, fileName, stage.total, stage.rows.size(), stage.errors);
+        return buildPrecheckResult(stage.batchId, fileName, stage.total, stage.rows.size(), stage.errors, stage.expireAt);
     }
 
     public Map<String, Object> confirmRecords(String batchId) {
         RecordStage stage = recordStages.remove(batchId);
         if (stage == null) {
             throw new BusinessException("导入批次不存在或已过期，请重新上传预校验");
+        }
+        if (stage.expireAt < System.currentTimeMillis()) {
+            throw new BusinessException("导入批次已过期（预校验结果仅保留30分钟），请重新上传预校验");
         }
         int success = 0;
         int fail = 0;
@@ -397,23 +400,23 @@ public class ImportService {
         for (SysDepartment d : deptMapper.selectList(null)) {
             deptMap.put(d.getDeptCode(), d);
         }
-        Set<String> existCards = new HashSet<>();
-        Set<String> existStudents = new HashSet<>();
-        Set<String> existStaffs = new HashSet<>();
+        Map<String, List<LocalDate[]>> existCards = new HashMap<>();
+        Map<String, List<LocalDate[]>> existStudents = new HashMap<>();
+        Map<String, List<LocalDate[]>> existStaffs = new HashMap<>();
         for (Person p : personMapper.selectList(new LambdaQueryWrapper<Person>().eq(Person::getStatus, 1))) {
             if (p.getCardNo() != null) {
-                existCards.add(p.getCardNo());
+                addRange(existCards, p.getCardNo(), p.getValidFrom(), p.getValidTo());
             }
             if (p.getStudentNo() != null) {
-                existStudents.add(p.getStudentNo());
+                addRange(existStudents, p.getStudentNo(), p.getValidFrom(), p.getValidTo());
             }
             if (p.getStaffNo() != null) {
-                existStaffs.add(p.getStaffNo());
+                addRange(existStaffs, p.getStaffNo(), p.getValidFrom(), p.getValidTo());
             }
         }
-        Set<String> fileCards = new HashSet<>();
-        Set<String> fileStudents = new HashSet<>();
-        Set<String> fileStaffs = new HashSet<>();
+        Map<String, List<LocalDate[]>> fileCards = new HashMap<>();
+        Map<String, List<LocalDate[]>> fileStudents = new HashMap<>();
+        Map<String, List<LocalDate[]>> fileStaffs = new HashMap<>();
 
         PersonStage stage = new PersonStage();
         stage.batchId = UUID.randomUUID().toString().replace("-", "");
@@ -480,24 +483,30 @@ public class ImportService {
                 errs.add("有效期起不能晚于有效期止");
             }
             if (!cardNo.isEmpty()) {
-                if (existCards.contains(cardNo)) {
-                    errs.add("门禁卡号已存在：" + cardNo);
-                } else if (!fileCards.add(cardNo)) {
-                    errs.add("门禁卡号在文件内重复：" + cardNo);
+                if (overlapAny(existCards.get(cardNo), validFrom, validTo)) {
+                    errs.add("门禁卡号在有效期内已存在：" + cardNo);
+                } else if (overlapAny(fileCards.get(cardNo), validFrom, validTo)) {
+                    errs.add("门禁卡号在文件内有效期重叠：" + cardNo);
+                } else {
+                    addRange(fileCards, cardNo, validFrom, validTo);
                 }
             }
             if (!studentNo.isEmpty()) {
-                if (existStudents.contains(studentNo)) {
-                    errs.add("学号已存在：" + studentNo);
-                } else if (!fileStudents.add(studentNo)) {
-                    errs.add("学号在文件内重复：" + studentNo);
+                if (overlapAny(existStudents.get(studentNo), validFrom, validTo)) {
+                    errs.add("学号在有效期内已存在：" + studentNo);
+                } else if (overlapAny(fileStudents.get(studentNo), validFrom, validTo)) {
+                    errs.add("学号在文件内有效期重叠：" + studentNo);
+                } else {
+                    addRange(fileStudents, studentNo, validFrom, validTo);
                 }
             }
             if (!staffNo.isEmpty()) {
-                if (existStaffs.contains(staffNo)) {
-                    errs.add("工号已存在：" + staffNo);
-                } else if (!fileStaffs.add(staffNo)) {
-                    errs.add("工号在文件内重复：" + staffNo);
+                if (overlapAny(existStaffs.get(staffNo), validFrom, validTo)) {
+                    errs.add("工号在有效期内已存在：" + staffNo);
+                } else if (overlapAny(fileStaffs.get(staffNo), validFrom, validTo)) {
+                    errs.add("工号在文件内有效期重叠：" + staffNo);
+                } else {
+                    addRange(fileStaffs, staffNo, validFrom, validTo);
                 }
             }
             if (!errs.isEmpty()) {
@@ -531,13 +540,16 @@ public class ImportService {
         cleanupStages();
         saveImportTask(stage.batchId, "PERSON", fileName, stage.total, stage.rows.size(), 0,
                 stage.errors.size(), "PRECHECKED", stage.errors);
-        return buildPrecheckResult(stage.batchId, fileName, stage.total, stage.rows.size(), stage.errors);
+        return buildPrecheckResult(stage.batchId, fileName, stage.total, stage.rows.size(), stage.errors, stage.expireAt);
     }
 
     public Map<String, Object> confirmPersons(String batchId) {
         PersonStage stage = personStages.remove(batchId);
         if (stage == null) {
             throw new BusinessException("导入批次不存在或已过期，请重新上传预校验");
+        }
+        if (stage.expireAt < System.currentTimeMillis()) {
+            throw new BusinessException("导入批次已过期（预校验结果仅保留30分钟），请重新上传预校验");
         }
         int success = 0;
         int fail = 0;
@@ -630,7 +642,7 @@ public class ImportService {
     }
 
     private Map<String, Object> buildPrecheckResult(String batchId, String fileName, int total, int valid,
-                                                    List<Map<String, Object>> errors) {
+                                                    List<Map<String, Object>> errors, long expireAt) {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("batchId", batchId);
         res.put("fileName", fileName);
@@ -638,6 +650,7 @@ public class ImportService {
         res.put("validCount", valid);
         res.put("invalidCount", total - valid);
         res.put("errors", errors);
+        res.put("expireAt", expireAt);
         return res;
     }
 
@@ -682,5 +695,21 @@ public class ImportService {
 
     private static String emptyToNull(String v) {
         return v == null || v.isEmpty() ? null : v;
+    }
+
+    private static void addRange(Map<String, List<LocalDate[]>> map, String key, LocalDate from, LocalDate to) {
+        map.computeIfAbsent(key, k -> new ArrayList<>()).add(new LocalDate[]{from, to});
+    }
+
+    private static boolean overlapAny(List<LocalDate[]> ranges, LocalDate from, LocalDate to) {
+        if (ranges == null) {
+            return false;
+        }
+        for (LocalDate[] r : ranges) {
+            if (PersonService.overlap(r[0], r[1], from, to)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

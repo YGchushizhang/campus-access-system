@@ -40,35 +40,46 @@ public class PersonService {
         return list.isEmpty() ? null : list.get(0);
     }
 
-    /**
-     * 校验学号/工号/门禁卡号唯一（有效人员范围内），返回冲突描述；无冲突返回 null
-     */
     public String findConflict(Person p, Long excludeId) {
+        LocalDate from = p.getValidFrom();
+        LocalDate to = p.getValidTo();
         if (p.getCardNo() != null && !p.getCardNo().isBlank()) {
-            if (exists(Person::getCardNo, p.getCardNo().trim(), excludeId)) {
-                return "门禁卡号已存在：" + p.getCardNo().trim();
+            if (exists(Person::getCardNo, p.getCardNo().trim(), from, to, excludeId)) {
+                return "门禁卡号在有效期内已存在：" + p.getCardNo().trim();
             }
         }
         if (p.getStudentNo() != null && !p.getStudentNo().isBlank()) {
-            if (exists(Person::getStudentNo, p.getStudentNo().trim(), excludeId)) {
-                return "学号已存在：" + p.getStudentNo().trim();
+            if (exists(Person::getStudentNo, p.getStudentNo().trim(), from, to, excludeId)) {
+                return "学号在有效期内已存在：" + p.getStudentNo().trim();
             }
         }
         if (p.getStaffNo() != null && !p.getStaffNo().isBlank()) {
-            if (exists(Person::getStaffNo, p.getStaffNo().trim(), excludeId)) {
-                return "工号已存在：" + p.getStaffNo().trim();
+            if (exists(Person::getStaffNo, p.getStaffNo().trim(), from, to, excludeId)) {
+                return "工号在有效期内已存在：" + p.getStaffNo().trim();
             }
         }
         return null;
     }
 
     private boolean exists(com.baomidou.mybatisplus.core.toolkit.support.SFunction<Person, String> col,
-                           String value, Long excludeId) {
+                           String value, LocalDate from, LocalDate to, Long excludeId) {
         LambdaQueryWrapper<Person> w = new LambdaQueryWrapper<Person>()
                 .eq(col, value).eq(Person::getStatus, 1);
         if (excludeId != null) {
             w.ne(Person::getId, excludeId);
         }
+        if (to != null) {
+            w.and(x -> x.isNull(Person::getValidFrom).or().le(Person::getValidFrom, to));
+        }
+        if (from != null) {
+            w.and(x -> x.isNull(Person::getValidTo).or().ge(Person::getValidTo, from));
+        }
         return personMapper.selectCount(w) > 0;
+    }
+
+    public static boolean overlap(LocalDate fromA, LocalDate toA, LocalDate fromB, LocalDate toB) {
+        boolean aBeforeBEnd = toB == null || fromA == null || !fromA.isAfter(toB);
+        boolean bBeforeAEnd = toA == null || fromB == null || !fromB.isAfter(toA);
+        return aBeforeBEnd && bBeforeAEnd;
     }
 }

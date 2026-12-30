@@ -23,6 +23,8 @@ public class RecordQuery {
     private Long personId;
     /** 由服务端根据白名单生成，如 r.pass_time DESC, r.id DESC */
     private String orderBy;
+    private String sortKind;
+    private Boolean sortDesc;
     // 以下为原始请求参数（用于保存查询方案/导出条件还原）
     private String startTimeStr;
     private String endTimeStr;

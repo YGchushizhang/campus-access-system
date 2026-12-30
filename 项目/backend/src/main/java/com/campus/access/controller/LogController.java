@@ -11,10 +11,14 @@ import com.campus.access.entity.SysLoginLog;
 import com.campus.access.entity.SysOperationLog;
 import com.campus.access.mapper.SysLoginLogMapper;
 import com.campus.access.mapper.SysOperationLogMapper;
+import com.campus.access.service.ArchiveService;
 import com.campus.access.service.ExcelService;
+import com.campus.access.service.OperationLogService;
+import com.campus.access.service.ParamService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,7 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/logs")
@@ -32,6 +38,9 @@ public class LogController {
     private final SysOperationLogMapper operationLogMapper;
     private final SysLoginLogMapper loginLogMapper;
     private final ExcelService excelService;
+    private final ArchiveService archiveService;
+    private final ParamService paramService;
+    private final OperationLogService operationLogService;
 
     @GetMapping("/operation")
     @RequirePerm("system:log")
@@ -122,6 +131,25 @@ public class LogController {
         List<List<String>> head = ExcelService.head("ID", "时间", "账号", "姓名", "结果", "IP", "说明");
         String fileName = "登录日志_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".xlsx";
         excelService.writeToResponse(response, fileName, new ExcelService.SheetData("登录日志", head, rows));
+    }
+
+    @GetMapping("/retention")
+    @RequirePerm("system:log")
+    public Result<Map<String, Object>> retention() {
+        int retainDays = paramService.getInt("log_retain_days", 180);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("retainDays", retainDays);
+        res.put("minRetainDays", 180);
+        res.put("warning", retainDays < 180 ? "日志保留天数低于 180 天，已按 180 天执行归档" : null);
+        return Result.ok(res);
+    }
+
+    @PostMapping("/archive/run")
+    @RequirePerm("system:log")
+    public Result<Map<String, Object>> archiveRun() {
+        Map<String, Object> res = archiveService.archiveLogs();
+        operationLogService.log("ARCHIVE", "系统日志", "手动归档日志：操作日志 " + res.get("operationArchived") + " 条，登录日志 " + res.get("loginArchived") + " 条");
+        return Result.ok(res);
     }
 
     private LambdaQueryWrapper<SysOperationLog> operationWrapper(String logType, String operator, String result,
