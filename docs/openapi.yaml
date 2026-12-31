@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
   title: 校园门禁通行记录查询系统接口契约（OpenAPI）
-  version: 1.1.0
+  version: 1.2.0
   description: |
     冻结日期：2026-12-29（G2/G3 阶段，D3 前冻结）；对应后端 spring-boot 服务 8081 端口。
     v1.1.0 增补：上报报文冻结字段不变；新增按月归档、日志归档/保留提示、对账待处理通知、统计报表筛选参数；通行记录列表改为延迟关联、导出改为游标分批。
+    v1.2.0（2026-12-31，D4 冻结）：DIF-06 为有业务数据的 200 响应补齐 data 字段级 schema（概览、统计 items、导出任务、对账 gaps、分页列表等）；DIF-05 明确 PUT /api/persons/{id} 空值沿用原值；DIF-07 字典项修改仅 itemName 必填且 dictCode/itemCode 不可变更。
     统一响应结构：{code, message, data, traceId}；code=0 表示成功。
     错误码约定：400 参数/业务校验失败、401 未登录或会话超时、403 无权限或超出数据范围、404 资源不存在、409 状态冲突、4001~4005 上报拒收、500 系统异常。
     鉴权约定：除 /api/auth/login、/api/auth/captcha、/api/open/** 外，均需 Authorization: Bearer <token>；下载接口同时支持 ?token=。
@@ -45,7 +46,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/Captcha'}
   /api/auth/login:
     post:
       tags: [认证]
@@ -69,7 +74,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/LoginResult'}
   /api/auth/logout:
     post:
       tags: [认证]
@@ -81,7 +90,7 @@ paths:
       tags: [认证]
       summary: 获取当前登录用户与权限集
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkSession'}
         '401': {$ref: '#/components/responses/Error'}
   /api/open/events/report:
     post:
@@ -107,7 +116,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/EventReportResult'}
   /api/open/events/batch:
     post:
       tags: [设备接入]
@@ -133,7 +146,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/EventBatchResult'}
   /api/records:
     get:
       tags: [通行记录]
@@ -184,7 +201,7 @@ paths:
           in: query
           schema: {type: string, enum: [asc, desc], default: desc}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageRecord'}
         '400': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
   /api/records/{id}:
@@ -195,7 +212,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkRecordDetail'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/records/trace:
@@ -215,7 +232,7 @@ paths:
           in: query
           schema: {type: string, format: date}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkTrace'}
         '400': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
   /api/records/{id}/claim:
@@ -263,7 +280,7 @@ paths:
       summary: 当前用户常用查询方案列表
       x-permission: record:plan
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkQueryPlanList'}
     post:
       tags: [查询方案]
       summary: 保存查询方案（每人上限 20 个）
@@ -280,7 +297,7 @@ paths:
                 conditions: {type: object}
                 isDefault: {type: integer, enum: [0, 1]}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkQueryPlan'}
         '400': {$ref: '#/components/responses/Error'}
   /api/query-plans/{id}:
     put:
@@ -333,7 +350,7 @@ paths:
               type: object
               description: 同 /api/records 的查询条件字段；结果为空返回 400
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkExportTask'}
         '400': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
   /api/exports/{id}:
@@ -343,7 +360,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkExportTask'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/exports/{id}/download:
@@ -364,7 +381,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkExportTask'}
         '400': {$ref: '#/components/responses/Error'}
   /api/exports:
     get:
@@ -386,7 +403,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageExportTask'}
   /api/ingest/records/template:
     get:
       tags: [数据接入]
@@ -409,7 +426,7 @@ paths:
               properties:
                 file: {type: string, format: binary}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkImportPrecheck'}
         '400': {$ref: '#/components/responses/Error'}
   /api/ingest/records/confirm:
     post:
@@ -426,7 +443,7 @@ paths:
               properties:
                 batchId: {type: string}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkImportConfirm'}
         '400': {$ref: '#/components/responses/Error'}
   /api/ingest/tasks:
     get:
@@ -441,7 +458,7 @@ paths:
           in: query
           schema: {type: integer, default: 20}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkImportTaskList'}
   /api/ingest/rejects:
     get:
       tags: [数据接入]
@@ -459,7 +476,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageRejectLog'}
   /api/ingest/reject-logs:
     get:
       tags: [数据接入]
@@ -470,7 +487,7 @@ paths:
           in: query
           schema: {type: integer, default: 20}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkRejectRecentList'}
   /api/ingest/reconcile:
     post:
       tags: [数据接入]
@@ -490,7 +507,7 @@ paths:
                 gapMinutes: {type: integer, default: 30, minimum: 1, maximum: 1440}
                 notifyTarget: {type: string, description: 缺失时段通知对象，默认“系统管理员”}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkReconcile'}
         '400': {$ref: '#/components/responses/Error'}
   /api/ingest/archive/run:
     post:
@@ -498,7 +515,7 @@ paths:
       summary: 手动执行通行记录按月归档
       x-permission: ingest:edit
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkArchiveCount'}
   /api/ingest/reconcile-pending:
     get:
       tags: [数据接入]
@@ -516,7 +533,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageReconcilePending'}
   /api/ingest/reconcile-pending/{id}/resolve:
     post:
       tags: [数据接入]
@@ -552,14 +569,14 @@ paths:
                   items: {type: integer, format: int64}
                 notifyTarget: {type: string, default: 系统管理员}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkNotify'}
   /api/anomaly-rules:
     get:
       tags: [异常识别]
       summary: 异常规则列表
       x-permission: anomaly:view | anomaly:rule | anomaly:handle
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkAnomalyRuleList'}
     post:
       tags: [异常识别]
       summary: 新增异常规则
@@ -642,7 +659,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageAnomaly'}
   /api/anomalies/{id}:
     get:
       tags: [异常识别]
@@ -651,7 +668,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkAnomalyDetail'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/anomalies/{id}/handle:
@@ -690,7 +707,7 @@ paths:
           in: query
           schema: {type: string, enum: [ACTIVE, EXPIRED, REVOKED]}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageWatchList'}
     post:
       tags: [关注名单]
       summary: 新增关注名单
@@ -753,7 +770,7 @@ paths:
           in: query
           schema: {type: integer, format: int64}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkOverview'}
   /api/stats/analysis:
     get:
       tags: [统计分析]
@@ -782,7 +799,7 @@ paths:
           in: query
           schema: {type: integer, format: int64}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkAnalysis'}
         '400': {$ref: '#/components/responses/Error'}
   /api/stats/report/export:
     post:
@@ -820,7 +837,7 @@ paths:
               properties:
                 date: {type: string, format: date}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkReportSummary'}
   /api/stats/daily-summary:
     get:
       tags: [统计分析]
@@ -836,7 +853,7 @@ paths:
           in: query
           schema: {type: string, format: date}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageReportSummary'}
   /api/stats/daily-summary/{id}/download:
     get:
       tags: [统计分析]
@@ -853,7 +870,7 @@ paths:
       summary: 院系列表
       x-permission: base:point
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkDeptList'}
     post:
       tags: [组织机构]
       summary: 新增院系
@@ -897,7 +914,7 @@ paths:
       summary: 校区列表
       x-permission: base:point | base:device
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkCampusList'}
     post:
       tags: [组织机构]
       summary: 新增校区
@@ -939,7 +956,7 @@ paths:
       summary: 楼宇列表
       x-permission: base:point | base:device
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkBuildingList'}
     post:
       tags: [组织机构]
       summary: 新增楼宇
@@ -981,7 +998,7 @@ paths:
       summary: 门禁点位列表
       x-permission: base:point | base:device
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPointList'}
     post:
       tags: [组织机构]
       summary: 新增门禁点位
@@ -1039,7 +1056,7 @@ paths:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageDevice'}
     post:
       tags: [设备台账]
       summary: 登记设备
@@ -1116,7 +1133,7 @@ paths:
           in: query
           schema: {type: integer, enum: [0, 1]}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPagePerson'}
     post:
       tags: [人员信息]
       summary: 新增人员
@@ -1134,6 +1151,7 @@ paths:
     put:
       tags: [人员信息]
       summary: 修改人员
+      description: studentNo/staffNo/idCard/phone/cardNo 传空或省略时沿用库中原值（列表返回脱敏值，不回填也不覆盖），仅持证件号人员可正常保存（DIF-05）
       x-permission: base:person:edit
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -1186,7 +1204,7 @@ paths:
               properties:
                 file: {type: string, format: binary}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkImportPrecheck'}
   /api/persons/import/confirm:
     post:
       tags: [人员信息]
@@ -1202,7 +1220,7 @@ paths:
               properties:
                 batchId: {type: string}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkImportConfirm'}
   /api/persons/export:
     get:
       tags: [人员信息]
@@ -1229,7 +1247,7 @@ paths:
       summary: 字典类别及字典项列表
       x-permission: base:dict
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkDictList'}
   /api/dicts/items:
     post:
       tags: [字典参数]
@@ -1248,6 +1266,7 @@ paths:
     put:
       tags: [字典参数]
       summary: 修改字典项
+      description: 仅 itemName 必填；dictCode/itemCode 可省略，如传须与原记录一致，归属与编码不可变更（DIF-07）
       x-permission: base:dict:edit
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -1256,7 +1275,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SysDictItem'
+              $ref: '#/components/schemas/SysDictItemUpdate'
       responses:
         '200': {$ref: '#/components/responses/Ok'}
     delete:
@@ -1274,7 +1293,7 @@ paths:
       summary: 查询参数列表
       x-permission: base:dict
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkParamList'}
   /api/params/{key}:
     put:
       tags: [字典参数]
@@ -1315,7 +1334,7 @@ paths:
           in: query
           schema: {type: integer, enum: [0, 1]}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageUser'}
     post:
       tags: [用户管理]
       summary: 新增用户
@@ -1386,7 +1405,7 @@ paths:
       summary: 角色列表
       x-permission: system:role | system:user | system:log
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkRoleList'}
     post:
       tags: [角色权限]
       summary: 新建角色及权限
@@ -1447,7 +1466,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPermissionCodeList'}
     put:
       tags: [角色权限]
       summary: 更新角色菜单与按钮权限
@@ -1491,7 +1510,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageOperationLog'}
   /api/logs/login:
     get:
       tags: [日志]
@@ -1509,7 +1528,7 @@ paths:
         - $ref: '#/components/parameters/StartTime'
         - $ref: '#/components/parameters/EndTime'
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPageLoginLog'}
   /api/logs/operation/export:
     get:
       tags: [日志]
@@ -1556,20 +1575,20 @@ paths:
       summary: 查询日志保留策略（最低 180 天）
       x-permission: system:log
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkRetention'}
   /api/logs/archive/run:
     post:
       tags: [日志]
       summary: 手动执行日志归档（超过保留期的日志移入归档表）
       x-permission: system:log
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkArchiveLog'}
   /api/meta/options:
     get:
       tags: [元数据]
       summary: 下拉选项与公开业务参数（院系/校区/楼宇/点位/字典/参数）
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkMetaOptions'}
   /api/meta/persons:
     get:
       tags: [元数据]
@@ -1583,14 +1602,14 @@ paths:
           in: query
           schema: {type: integer, default: 20, minimum: 1, maximum: 50}
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPersonBriefList'}
   /api/meta/permissions:
     get:
       tags: [元数据]
       summary: 功能权限目录树
       x-permission: system:role | system:user
       responses:
-        '200': {$ref: '#/components/responses/Ok'}
+        '200': {$ref: '#/components/responses/OkPermGroups'}
 components:
   securitySchemes:
     bearerAuth:
@@ -1651,6 +1670,522 @@ components:
           schema:
             type: string
             format: binary
+    OkCaptcha:
+      description: 统一响应成功（code=0）；data 为验证码（captchaId + base64 SVG）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Captcha'}
+
+    OkLogin:
+      description: 统一响应成功（code=0）；data 为登录结果（token、用户信息、权限码）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/LoginResult'}
+
+    OkSession:
+      description: 统一响应成功（code=0）；data 为当前会话（用户信息、权限码）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/SessionResult'}
+
+    OkEventReport:
+      description: 统一响应成功（code=0）；data 为单条上报结果（幂等标记、记录号、匹配状态）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/EventReportResult'}
+
+    OkEventBatch:
+      description: 统一响应成功（code=0）；data 为批量上报结果（接收/入库/重复/失败计数）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/EventBatchResult'}
+
+    OkPageRecord:
+      description: 统一响应成功（code=0）；data 为通行记录分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageRecord'}
+
+    OkRecordDetail:
+      description: 统一响应成功（code=0）；data 为记录详情与前后 5 分钟临近记录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/RecordDetail'}
+
+    OkTrace:
+      description: 统一响应成功（code=0）；data 为人员轨迹（人员、天数分组、点位统计）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/TraceResult'}
+
+    OkQueryPlanList:
+      description: 统一响应成功（code=0）；data 为常用查询方案列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/QueryPlanItemList'}
+
+    OkQueryPlan:
+      description: 统一响应成功（code=0）；data 为新建的查询方案
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/QueryPlan'}
+
+    OkExportTask:
+      description: 统一响应成功（code=0）；data 为导出任务
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ExportTask'}
+
+    OkPageExportTask:
+      description: 统一响应成功（code=0）；data 为导出任务分页（导出审计）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageExportTask'}
+
+    OkImportPrecheck:
+      description: 统一响应成功（code=0）；data 为导入预校验结果（批次、计数、错误行）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ImportPrecheck'}
+
+    OkImportConfirm:
+      description: 统一响应成功（code=0）；data 为导入确认结果（批次、成功/失败计数、错误行）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ImportConfirm'}
+
+    OkImportTaskList:
+      description: 统一响应成功（code=0）；data 为导入任务列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ImportTaskList'}
+
+    OkPageRejectLog:
+      description: 统一响应成功（code=0）；data 为上报拒收日志分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageRejectLog'}
+
+    OkRejectRecentList:
+      description: 统一响应成功（code=0）；data 为最近上报拒收记录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/RejectRecentList'}
+
+    OkReconcile:
+      description: 统一响应成功（code=0）；data 为对账结果（设备、时段、缺口列表）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ReconcileResult'}
+
+    OkArchiveCount:
+      description: 统一响应成功（code=0）；data 为通行记录归档条数
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ArchiveCountResult'}
+
+    OkPageReconcilePending:
+      description: 统一响应成功（code=0）；data 为对账待处理分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageReconcilePending'}
+
+    OkNotify:
+      description: 统一响应成功（code=0）；data 为对账待处理重新通知结果
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/NotifyResult'}
+
+    OkAnomalyRuleList:
+      description: 统一响应成功（code=0）；data 为异常规则列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/AnomalyRuleList'}
+
+    OkPageAnomaly:
+      description: 统一响应成功（code=0）；data 为异常记录分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageAnomaly'}
+
+    OkAnomalyDetail:
+      description: 统一响应成功（code=0）；data 为异常详情（异常、规则、通行记录、处置日志）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/AnomalyDetail'}
+
+    OkPageWatchList:
+      description: 统一响应成功（code=0）；data 为关注名单分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageWatchList'}
+
+    OkOverview:
+      description: 统一响应成功（code=0）；data 为概览指标
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Overview'}
+
+    OkAnalysis:
+      description: 统一响应成功（code=0）；data 为多维统计结果
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/AnalysisResult'}
+
+    OkReportSummary:
+      description: 统一响应成功（code=0）；data 为日报汇总记录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ReportSummary'}
+
+    OkPageReportSummary:
+      description: 统一响应成功（code=0）；data 为日报汇总分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageReportSummary'}
+
+    OkDeptList:
+      description: 统一响应成功（code=0）；data 为院系列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/DeptList'}
+
+    OkCampusList:
+      description: 统一响应成功（code=0）；data 为校区列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/CampusList'}
+
+    OkBuildingList:
+      description: 统一响应成功（code=0）；data 为楼宇列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/BuildingList'}
+
+    OkPointList:
+      description: 统一响应成功（code=0）；data 为门禁点位列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PointList'}
+
+    OkPageDevice:
+      description: 统一响应成功（code=0）；data 为设备台账分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageDevice'}
+
+    OkPagePerson:
+      description: 统一响应成功（code=0）；data 为人员分页（证件号/手机号脱敏）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PagePerson'}
+
+    OkDictList:
+      description: 统一响应成功（code=0）；data 为字典类别与字典项
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/DictGroupList'}
+
+    OkParamList:
+      description: 统一响应成功（code=0）；data 为业务参数列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ParamList'}
+
+    OkPageUser:
+      description: 统一响应成功（code=0）；data 为系统账号分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageUser'}
+
+    OkRoleList:
+      description: 统一响应成功（code=0）；data 为角色列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/RoleList'}
+
+    OkPermissionCodeList:
+      description: 统一响应成功（code=0）；data 为角色权限码列表
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PermissionCodeList'}
+
+    OkPageOperationLog:
+      description: 统一响应成功（code=0）；data 为操作日志分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageOperationLog'}
+
+    OkPageLoginLog:
+      description: 统一响应成功（code=0）；data 为登录日志分页
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PageLoginLog'}
+
+    OkRetention:
+      description: 统一响应成功（code=0）；data 为日志保留与归档提示
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/RetentionResult'}
+
+    OkArchiveLog:
+      description: 统一响应成功（code=0）；data 为日志归档结果
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ArchiveLogResult'}
+
+    OkMetaOptions:
+      description: 统一响应成功（code=0）；data 为元数据选项（组织、字典、业务参数）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/MetaOptions'}
+
+    OkPersonBriefList:
+      description: 统一响应成功（code=0）；data 为人员简要列表（选择器）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PersonBriefList'}
+
+    OkPermGroups:
+      description: 统一响应成功（code=0）；data 为权限分组与权限项
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Result'
+              - type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PermissionGroupList'}
   schemas:
     Result:
       type: object
@@ -1787,3 +2322,730 @@ components:
         dataScope: {type: string, enum: [ALL, DEPT]}
         maskEnabled: {type: integer, enum: [0, 1], default: 1}
         status: {type: integer, enum: [0, 1], default: 1}
+    Captcha:
+      type: object
+      properties:
+        captchaId: {type: string}
+        image: {type: string, description: 'base64 SVG data URI'}
+    SessionUser:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        realName: {type: string, nullable: true}
+        roleCode: {type: string}
+        roleName: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        dataScope: {type: string, enum: [ALL, DEPT]}
+        maskEnabled: {type: boolean}
+    LoginResult:
+      type: object
+      required: [token, user, perms]
+      properties:
+        token: {type: string}
+        user: {$ref: '#/components/schemas/SessionUser'}
+        perms: {type: array, items: {type: string}}
+    SessionResult:
+      type: object
+      required: [user, perms]
+      properties:
+        user: {$ref: '#/components/schemas/SessionUser'}
+        perms: {type: array, items: {type: string}}
+    EventReportResult:
+      type: object
+      required: [duplicate, eventId]
+      properties:
+        duplicate: {type: boolean, description: true 表示事件号已存在（幂等去重）}
+        recordId: {type: integer, format: int64, nullable: true}
+        eventId: {type: string}
+        matched: {type: boolean, description: 人员是否匹配成功；重复事件不返回该字段}
+        status: {type: string, nullable: true, enum: [NORMAL, PENDING_CLAIM, VOID]}
+    EventBatchResult:
+      type: object
+      properties:
+        received: {type: integer}
+        inserted: {type: integer}
+        duplicates: {type: integer}
+        failed: {type: integer}
+        errorSamples: {type: array, items: {type: object, additionalProperties: true}}
+    PersonVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        personType: {type: string, enum: [STUDENT, STAFF, VISITOR]}
+        studentNo: {type: string, nullable: true}
+        staffNo: {type: string, nullable: true}
+        idCard: {type: string, nullable: true, description: '脱敏展示（前 3 后 4）'}
+        phone: {type: string, nullable: true, description: '脱敏展示（前 3 后 4）'}
+        cardNo: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        personNo: {type: string, nullable: true, description: 学号/工号/卡号/证件号展示值}
+        validFrom: {type: string, nullable: true}
+        validTo: {type: string, nullable: true}
+        status: {type: integer, enum: [0, 1]}
+        recordCount: {type: integer, nullable: true}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    PagePerson:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/PersonVO'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    PersonBrief:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        personType: {type: string}
+        personNo: {type: string, nullable: true}
+        cardNo: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        status: {type: integer}
+    PersonBriefList:
+      type: array
+      items: {$ref: '#/components/schemas/PersonBrief'}
+    RecordVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        eventId: {type: string}
+        deviceId: {type: integer, format: int64, nullable: true}
+        deviceCode: {type: string, nullable: true}
+        deviceName: {type: string, nullable: true}
+        pointId: {type: integer, format: int64, nullable: true}
+        pointName: {type: string, nullable: true}
+        pointType: {type: string, nullable: true}
+        buildingId: {type: integer, format: int64, nullable: true}
+        buildingName: {type: string, nullable: true}
+        campusId: {type: integer, format: int64, nullable: true}
+        campusName: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        personId: {type: integer, format: int64, nullable: true}
+        personName: {type: string, nullable: true}
+        personType: {type: string, nullable: true}
+        personNo: {type: string, nullable: true}
+        studentNo: {type: string, nullable: true}
+        staffNo: {type: string, nullable: true}
+        idCard: {type: string, nullable: true, description: '脱敏展示（前 3 后 4）'}
+        phone: {type: string, nullable: true, description: '脱敏展示（前 3 后 4）'}
+        cardNo: {type: string, nullable: true}
+        personKey: {type: string, nullable: true}
+        passTime: {type: string, description: yyyy-MM-dd HH:mm:ss}
+        direction: {type: string, enum: [IN, OUT]}
+        passMode: {type: string, nullable: true, enum: [CARD, FACE, QRCODE, IDCARD]}
+        passResult: {type: string, nullable: true, enum: [SUCCESS, FAIL]}
+        failReason: {type: string, nullable: true}
+        snapshotUrl: {type: string, nullable: true}
+        status: {type: string, enum: [NORMAL, PENDING_CLAIM, VOID]}
+        source: {type: string, nullable: true}
+        handleOpinion: {type: string, nullable: true}
+        handleUser: {type: string, nullable: true}
+        handleTime: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageRecord:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/RecordVO'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    RecordDetail:
+      type: object
+      required: [record, nearby]
+      properties:
+        record: {$ref: '#/components/schemas/RecordVO'}
+        nearby: {type: array, items: {$ref: '#/components/schemas/RecordVO'}, description: 同一设备前后 5 分钟记录}
+    TraceDay:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        count: {type: integer}
+        records: {type: array, items: {$ref: '#/components/schemas/RecordVO'}}
+    TracePointStat:
+      type: object
+      properties:
+        pointName: {type: string, nullable: true}
+        firstTime: {type: string, nullable: true}
+        lastTime: {type: string, nullable: true}
+        firstDirection: {type: string, nullable: true}
+        lastDirection: {type: string, nullable: true}
+        count: {type: integer}
+    TraceResult:
+      type: object
+      properties:
+        person: {$ref: '#/components/schemas/PersonVO'}
+        total: {type: integer}
+        days: {type: array, items: {$ref: '#/components/schemas/TraceDay'}}
+        pointStats: {type: array, items: {$ref: '#/components/schemas/TracePointStat'}}
+    QueryPlan:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        userId: {type: integer, format: int64, nullable: true}
+        name: {type: string}
+        conditions: {type: string, description: 查询条件 JSON 字符串}
+        isDefault: {type: integer, enum: [0, 1]}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    QueryPlanItem:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        conditions: {type: object, additionalProperties: true, description: 已解析的查询条件}
+        isDefault: {type: integer, enum: [0, 1]}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    QueryPlanItemList:
+      type: array
+      items: {$ref: '#/components/schemas/QueryPlanItem'}
+    ExportTask:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        userId: {type: integer, format: int64, nullable: true}
+        userName: {type: string, nullable: true}
+        conditions: {type: string, nullable: true}
+        conditionText: {type: string, nullable: true}
+        rowCount: {type: integer, nullable: true}
+        mode: {type: string, enum: [SYNC, ASYNC]}
+        status: {type: string, enum: [PENDING, PROCESSING, SUCCESS, FAILED]}
+        fileName: {type: string, nullable: true}
+        filePath: {type: string, nullable: true}
+        errorMsg: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+        finishedAt: {type: string, nullable: true}
+    PageExportTask:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/ExportTask'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    ImportErrorItem:
+      type: object
+      properties:
+        row: {type: integer, description: 源文件行号}
+        reason: {type: string}
+    ImportPrecheck:
+      type: object
+      properties:
+        batchId: {type: string}
+        fileName: {type: string}
+        total: {type: integer}
+        validCount: {type: integer}
+        invalidCount: {type: integer}
+        errors: {type: array, items: {$ref: '#/components/schemas/ImportErrorItem'}}
+        expireAt: {type: string, description: 预校验结果过期时间，过期需重新校验}
+    ImportConfirm:
+      type: object
+      properties:
+        batchId: {type: string}
+        fileName: {type: string}
+        total: {type: integer}
+        successCount: {type: integer}
+        failCount: {type: integer}
+        status: {type: string}
+        errors: {type: array, items: {$ref: '#/components/schemas/ImportErrorItem'}}
+    ImportTaskItem:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        batchId: {type: string}
+        taskType: {type: string}
+        fileName: {type: string, nullable: true}
+        totalCount: {type: integer, nullable: true}
+        validCount: {type: integer, nullable: true}
+        successCount: {type: integer, nullable: true}
+        failCount: {type: integer, nullable: true}
+        status: {type: string}
+        operatorName: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+        finishedAt: {type: string, nullable: true}
+    ImportTaskList:
+      type: array
+      items: {$ref: '#/components/schemas/ImportTaskItem'}
+    RejectLog:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        deviceCode: {type: string, nullable: true}
+        eventId: {type: string, nullable: true}
+        reason: {type: string, nullable: true}
+        rawPayload: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageRejectLog:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/RejectLog'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    RejectRecentItem:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        deviceCode: {type: string, nullable: true}
+        eventId: {type: string, nullable: true}
+        reason: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    RejectRecentList:
+      type: array
+      items: {$ref: '#/components/schemas/RejectRecentItem'}
+    ReconcileGap:
+      type: object
+      properties:
+        id: {type: integer, format: int64, description: 对账待处理记录主键，用于 resolve/notify}
+        startTime: {type: string}
+        endTime: {type: string}
+        minutes: {type: integer}
+        status: {type: string, enum: [PENDING, RESOLVED]}
+        notified: {type: integer, enum: [0, 1]}
+        notifyTarget: {type: string, nullable: true}
+        newlyNotified: {type: boolean}
+    ReconcileResult:
+      type: object
+      properties:
+        deviceId: {type: integer, format: int64}
+        deviceCode: {type: string}
+        deviceName: {type: string, nullable: true}
+        startTime: {type: string}
+        endTime: {type: string}
+        gapMinutes: {type: integer}
+        recordCount: {type: integer}
+        pendingCount: {type: integer}
+        newlyNotified: {type: integer}
+        notifyTarget: {type: string, nullable: true}
+        gaps: {type: array, items: {$ref: '#/components/schemas/ReconcileGap'}}
+    ArchiveCountResult:
+      type: object
+      properties:
+        archivedCount: {type: integer}
+    PageReconcilePending:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/ReconcilePending'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    NotifyResult:
+      type: object
+      properties:
+        notified: {type: integer}
+        notifyTarget: {type: string, nullable: true}
+    AnomalyItem:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        anomalyNo: {type: string}
+        ruleId: {type: integer, format: int64, nullable: true}
+        ruleType: {type: string}
+        ruleName: {type: string, nullable: true}
+        recordId: {type: integer, format: int64, nullable: true}
+        eventId: {type: string, nullable: true}
+        personId: {type: integer, format: int64, nullable: true}
+        personName: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        pointId: {type: integer, format: int64, nullable: true}
+        pointName: {type: string, nullable: true}
+        occurTime: {type: string}
+        level: {type: string}
+        status: {type: string}
+        handleType: {type: string, nullable: true}
+        handleOpinion: {type: string, nullable: true}
+        handleUserName: {type: string, nullable: true}
+        handleTime: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageAnomaly:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/AnomalyItem'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    AnomalyRecord:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        anomalyNo: {type: string}
+        ruleId: {type: integer, format: int64, nullable: true}
+        ruleType: {type: string}
+        recordId: {type: integer, format: int64, nullable: true}
+        eventId: {type: string, nullable: true}
+        personId: {type: integer, format: int64, nullable: true}
+        personName: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        pointId: {type: integer, format: int64, nullable: true}
+        pointName: {type: string, nullable: true}
+        occurTime: {type: string}
+        level: {type: string}
+        status: {type: string}
+        handleType: {type: string, nullable: true}
+        handleOpinion: {type: string, nullable: true}
+        handleUserId: {type: integer, format: int64, nullable: true}
+        handleUserName: {type: string, nullable: true}
+        handleTime: {type: string, nullable: true}
+        changeReason: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    AnomalyHandleLog:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        anomalyId: {type: integer, format: int64}
+        action: {type: string}
+        handleType: {type: string, nullable: true}
+        opinion: {type: string, nullable: true}
+        changeReason: {type: string, nullable: true}
+        operatorId: {type: integer, format: int64, nullable: true}
+        operatorName: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    AnomalyDetail:
+      type: object
+      properties:
+        anomaly: {$ref: '#/components/schemas/AnomalyRecord'}
+        rule: {$ref: '#/components/schemas/AnomalyRule'}
+        record: {$ref: '#/components/schemas/RecordVO'}
+        handleLogs: {type: array, items: {$ref: '#/components/schemas/AnomalyHandleLog'}}
+    AnomalyRuleVO:
+      allOf:
+        - $ref: '#/components/schemas/AnomalyRule'
+        - type: object
+          properties:
+            id: {type: integer, format: int64}
+            createdAt: {type: string, nullable: true}
+            updatedAt: {type: string, nullable: true}
+    AnomalyRuleList:
+      type: array
+      items: {$ref: '#/components/schemas/AnomalyRuleVO'}
+    WatchListVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        personId: {type: integer, format: int64, nullable: true}
+        personName: {type: string, nullable: true}
+        personNo: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        reason: {type: string, nullable: true}
+        validFrom: {type: string, nullable: true}
+        validTo: {type: string, nullable: true}
+        status: {type: string}
+        remark: {type: string, nullable: true}
+        createdBy: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    PageWatchList:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/WatchListVO'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    Overview:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        todayIn: {type: integer}
+        todayOut: {type: integer}
+        todayPass: {type: integer}
+        todayTotal: {type: integer}
+        currentOnCampus: {type: integer}
+        todayAnomaly: {type: integer}
+        deviceTotal: {type: integer}
+        deviceOnline: {type: integer}
+        deviceOnlineRate: {type: number, description: 设备在线率，两位小数百分比}
+        onlineThresholdMinutes: {type: integer, description: 在线判定心跳阈值（分钟）}
+    AnalysisItem:
+      type: object
+      properties:
+        name: {type: string}
+        label: {type: string}
+        value: {type: number, description: 百分比或计数，按 dimension 口径}
+        total: {type: integer, nullable: true}
+        anomaly: {type: integer, nullable: true}
+    AnalysisResult:
+      type: object
+      properties:
+        dimension: {type: string}
+        granularity: {type: string, nullable: true}
+        startDate: {type: string, format: date}
+        endDate: {type: string, format: date}
+        items: {type: array, items: {$ref: '#/components/schemas/AnalysisItem'}}
+        total: {type: integer}
+        anomalyTotal: {type: integer, description: dimension=anomalyRate 时返回}
+        overallRate: {type: number, description: dimension=anomalyRate 时返回}
+    ReportSummary:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        reportDate: {type: string, format: date}
+        reportType: {type: string}
+        fileName: {type: string, nullable: true}
+        filePath: {type: string, nullable: true}
+        summaryJson: {type: string, nullable: true}
+    PageReportSummary:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/ReportSummary'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    DeptVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        deptCode: {type: string}
+        deptName: {type: string}
+        status: {type: integer, enum: [0, 1]}
+        createdAt: {type: string, nullable: true}
+    DeptList:
+      type: array
+      items: {$ref: '#/components/schemas/DeptVO'}
+    CampusVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        campusCode: {type: string}
+        campusName: {type: string}
+        status: {type: integer, enum: [0, 1]}
+        sort: {type: integer, nullable: true}
+        createdAt: {type: string, nullable: true}
+    CampusList:
+      type: array
+      items: {$ref: '#/components/schemas/CampusVO'}
+    BuildingVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        buildingCode: {type: string}
+        buildingName: {type: string}
+        campusId: {type: integer, format: int64}
+        campusName: {type: string, nullable: true}
+        status: {type: integer, enum: [0, 1]}
+        sort: {type: integer, nullable: true}
+        createdAt: {type: string, nullable: true}
+    BuildingList:
+      type: array
+      items: {$ref: '#/components/schemas/BuildingVO'}
+    PointVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        pointCode: {type: string}
+        pointName: {type: string}
+        buildingId: {type: integer, format: int64, nullable: true}
+        buildingName: {type: string, nullable: true}
+        campusId: {type: integer, format: int64, nullable: true}
+        campusName: {type: string, nullable: true}
+        pointType: {type: string}
+        status: {type: integer, enum: [0, 1]}
+        createdAt: {type: string, nullable: true}
+    PointList:
+      type: array
+      items: {$ref: '#/components/schemas/PointVO'}
+    AccessDeviceVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        deviceCode: {type: string}
+        deviceName: {type: string}
+        model: {type: string, nullable: true}
+        pointId: {type: integer, format: int64, nullable: true}
+        pointName: {type: string, nullable: true}
+        buildingName: {type: string, nullable: true}
+        campusName: {type: string, nullable: true}
+        commType: {type: string, nullable: true}
+        status: {type: integer, enum: [0, 1]}
+        online: {type: boolean}
+        lastReportTime: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    PageDevice:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/AccessDeviceVO'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    DictGroup:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        dictCode: {type: string}
+        dictName: {type: string}
+        remark: {type: string, nullable: true}
+        items: {type: array, items: {$ref: '#/components/schemas/SysDictItem'}}
+    DictGroupList:
+      type: array
+      items: {$ref: '#/components/schemas/DictGroup'}
+    SysDictItemUpdate:
+      type: object
+      required: [itemName]
+      properties:
+        dictCode: {type: string, nullable: true, description: '可省略；如传须与原记录一致，不允许变更归属（DIF-07）'}
+        itemCode: {type: string, nullable: true, description: '可省略；如传须与原记录一致，不允许变更编码（DIF-07）'}
+        itemName: {type: string}
+        sort: {type: integer}
+        status: {type: integer, enum: [0, 1]}
+        remark: {type: string}
+    SysParamVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        paramKey: {type: string}
+        paramName: {type: string}
+        paramValue: {type: string}
+        valueType: {type: string}
+        remark: {type: string, nullable: true}
+        updatedAt: {type: string, nullable: true}
+    ParamList:
+      type: array
+      items: {$ref: '#/components/schemas/SysParamVO'}
+    UserVO:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        realName: {type: string, nullable: true}
+        roleId: {type: integer, format: int64, nullable: true}
+        roleName: {type: string, nullable: true}
+        roleCode: {type: string, nullable: true}
+        deptId: {type: integer, format: int64, nullable: true}
+        deptName: {type: string, nullable: true}
+        dataScope: {type: string, enum: [ALL, DEPT]}
+        maskEnabled: {type: integer, enum: [0, 1]}
+        status: {type: integer, enum: [0, 1]}
+        lockUntil: {type: string, nullable: true}
+        lastLoginTime: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageUser:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/UserVO'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    RoleItem:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        roleCode: {type: string}
+        roleName: {type: string}
+        description: {type: string, nullable: true}
+        builtin: {type: integer}
+        status: {type: integer}
+        createdAt: {type: string, nullable: true}
+        permCount: {type: integer}
+        userCount: {type: integer}
+    RoleList:
+      type: array
+      items: {$ref: '#/components/schemas/RoleItem'}
+    PermissionCodeList:
+      type: array
+      items: {type: string}
+    SysOperationLog:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        userId: {type: integer, format: int64, nullable: true}
+        username: {type: string, nullable: true}
+        realName: {type: string, nullable: true}
+        logType: {type: string}
+        module: {type: string, nullable: true}
+        content: {type: string, nullable: true}
+        method: {type: string, nullable: true}
+        url: {type: string, nullable: true}
+        ip: {type: string, nullable: true}
+        result: {type: string, nullable: true}
+        costMs: {type: integer, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageOperationLog:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/SysOperationLog'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    SysLoginLog:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string, nullable: true}
+        realName: {type: string, nullable: true}
+        success: {type: integer, enum: [0, 1]}
+        ip: {type: string, nullable: true}
+        message: {type: string, nullable: true}
+        createdAt: {type: string, nullable: true}
+    PageLoginLog:
+      type: object
+      required: [list, total, page, size]
+      properties:
+        list: {type: array, items: {$ref: '#/components/schemas/SysLoginLog'}}
+        total: {type: integer, format: int64}
+        page: {type: integer, format: int64}
+        size: {type: integer, format: int64}
+    RetentionResult:
+      type: object
+      properties:
+        retainDays: {type: integer}
+        minRetainDays: {type: integer, description: 下限 180 天}
+        warning: {type: string, nullable: true}
+    ArchiveLogResult:
+      type: object
+      properties:
+        operationArchived: {type: integer}
+        loginArchived: {type: integer}
+        retainDays: {type: integer}
+        cutoff: {type: string}
+    MetaParams:
+      type: object
+      properties:
+        defaultQueryDays: {type: integer}
+        maxQueryDays: {type: integer}
+        traceMaxDays: {type: integer}
+        statsMaxDays: {type: integer}
+        exportSyncThreshold: {type: integer}
+        heartbeatOnlineMinutes: {type: integer}
+        reconcileGapMinutes: {type: integer}
+    MetaOptions:
+      type: object
+      properties:
+        depts: {type: array, items: {$ref: '#/components/schemas/DeptVO'}}
+        campuses: {type: array, items: {$ref: '#/components/schemas/CampusVO'}}
+        buildings: {type: array, items: {$ref: '#/components/schemas/BuildingVO'}}
+        points: {type: array, items: {$ref: '#/components/schemas/PointVO'}}
+        dicts: {type: array, items: {$ref: '#/components/schemas/DictGroup'}}
+        params: {$ref: '#/components/schemas/MetaParams'}
+    PermissionItem:
+      type: object
+      properties:
+        code: {type: string}
+        label: {type: string}
+        type: {type: string}
+    PermissionGroup:
+      type: object
+      properties:
+        group: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/PermissionItem'}}
+    PermissionGroupList:
+      type: array
+      items: {$ref: '#/components/schemas/PermissionGroup'}

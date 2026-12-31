@@ -96,7 +96,7 @@ bash 项目/scripts/stop.sh                  # 停止前后端进程
 
 ## 接口契约与开发规范
 
-- 接口冻结契约：[docs/openapi.yaml](docs/openapi.yaml)（2026-12-29 冻结，OpenAPI 3.0.3）
+- 接口冻结契约：[docs/openapi.yaml](docs/openapi.yaml)（v1.2.0，2026-12-31 冻结，OpenAPI 3.0.3）
 - 接口说明：[docs/接口文档.md](docs/接口文档.md)
 - 开发与提交规范：[docs/开发规范.md](docs/开发规范.md)
 - 代码走查记录：[docs/代码走查记录.md](docs/代码走查记录.md)
