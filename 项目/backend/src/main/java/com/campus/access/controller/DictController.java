@@ -93,7 +93,7 @@ public class DictController {
         }
         if (itemMapper.selectCount(new LambdaQueryWrapper<SysDictItem>()
                 .eq(SysDictItem::getDictCode, body.getDictCode()).eq(SysDictItem::getItemCode, body.getItemCode().trim())) > 0) {
-            throw new BusinessException("同类别下字典项编码重复");
+            throw new BusinessException(409, "同类别下字典项编码重复");
         }
         SysDictItem item = new SysDictItem();
         item.setDictCode(body.getDictCode());

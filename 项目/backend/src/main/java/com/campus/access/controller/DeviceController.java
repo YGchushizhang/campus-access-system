@@ -183,7 +183,7 @@ public class DeviceController {
             w.ne(AccessDevice::getId, selfId);
         }
         if (deviceMapper.selectCount(w) > 0) {
-            throw new BusinessException("设备编号重复：" + body.getDeviceCode().trim());
+            throw new BusinessException(409, "设备编号重复：" + body.getDeviceCode().trim());
         }
     }
 

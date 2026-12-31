@@ -6,6 +6,7 @@ import com.alibaba.excel.write.metadata.WriteSheet;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.access.common.BusinessException;
+import com.campus.access.common.MaskUtil;
 import com.campus.access.common.PageResult;
 import com.campus.access.common.TimeUtil;
 import com.campus.access.dto.RecordQuery;
@@ -152,7 +153,8 @@ public class ExportService {
                             row.add(r.getEventId());
                             row.add(r.getPassTime());
                             row.add(r.getPersonName());
-                            row.add(r.getPersonNo());
+                            row.add(r.getPersonNo() == null ? "" : (MaskUtil.looksIdCard(r.getPersonNo())
+                                    ? MaskUtil.mask(r.getPersonNo()) : r.getPersonNo()));
                             row.add(dictService.name("person_type", r.getPersonType()));
                             row.add(r.getDeptName());
                             row.add(r.getBuildingName());

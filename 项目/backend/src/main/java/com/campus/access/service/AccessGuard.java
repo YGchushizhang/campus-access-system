@@ -74,8 +74,12 @@ public class AccessGuard {
         UserSession s = current();
         if (s.isMaskEnabled() && vo != null) {
             String rawIdCard = vo.getIdCard();
-            if (rawIdCard != null && rawIdCard.equals(vo.getPersonNo())) {
-                vo.setPersonNo(MaskUtil.mask(rawIdCard));
+            String pn = vo.getPersonNo();
+            if (pn != null && ((rawIdCard != null && rawIdCard.equals(pn)) || MaskUtil.looksIdCard(pn))) {
+                vo.setPersonNo(MaskUtil.mask(pn));
+            }
+            if (MaskUtil.looksIdCard(vo.getPersonKey())) {
+                vo.setPersonKey(MaskUtil.mask(vo.getPersonKey()));
             }
             vo.setIdCard(MaskUtil.mask(rawIdCard));
             vo.setPhone(MaskUtil.mask(vo.getPhone()));

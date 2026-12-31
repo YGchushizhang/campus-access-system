@@ -525,7 +525,7 @@ public class AnomalyController {
             boolean fromBeforeExistingEnd = existing.getValidTo() == null || from.isBefore(existing.getValidTo());
             boolean toAfterExistingStart = to == null || to.isAfter(existing.getValidFrom());
             if (fromBeforeExistingEnd && toAfterExistingStart) {
-                throw new BusinessException("该人员在有效期内已列入关注名单，不能重复列入");
+                throw new BusinessException(409, "该人员在有效期内已列入关注名单，不能重复列入");
             }
         }
     }

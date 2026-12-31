@@ -118,7 +118,7 @@ public class UserController {
         }
         Long exists = userMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
         if (exists > 0) {
-            throw new BusinessException("账号已存在");
+            throw new BusinessException(409, "账号已存在");
         }
         SysUser u = new SysUser();
         u.setUsername(username);

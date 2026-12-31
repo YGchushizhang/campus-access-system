@@ -130,7 +130,7 @@ public class PersonController {
         if (status == 1) {
             String conflict = personService.findConflict(old, id);
             if (conflict != null) {
-                throw new BusinessException(conflict);
+                throw new BusinessException(409, conflict);
             }
         }
         Person upd = new Person();
@@ -253,7 +253,7 @@ public class PersonController {
         }
         String conflict = personService.findConflict(p, selfId);
         if (conflict != null) {
-            throw new BusinessException(conflict);
+            throw new BusinessException(409, conflict);
         }
     }
 

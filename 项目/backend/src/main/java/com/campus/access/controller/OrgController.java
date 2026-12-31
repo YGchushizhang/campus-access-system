@@ -68,7 +68,7 @@ public class OrgController {
             throw new BusinessException("院系编码与名称必填");
         }
         if (deptMapper.selectCount(new LambdaQueryWrapper<SysDepartment>().eq(SysDepartment::getDeptCode, body.getDeptCode().trim())) > 0) {
-            throw new BusinessException("院系编码重复");
+            throw new BusinessException(409, "院系编码重复");
         }
         SysDepartment d = new SysDepartment();
         d.setDeptCode(body.getDeptCode().trim());
@@ -91,7 +91,7 @@ public class OrgController {
         }
         if (deptMapper.selectCount(new LambdaQueryWrapper<SysDepartment>()
                 .eq(SysDepartment::getDeptCode, body.getDeptCode().trim()).ne(SysDepartment::getId, id)) > 0) {
-            throw new BusinessException("院系编码重复");
+            throw new BusinessException(409, "院系编码重复");
         }
         SysDepartment upd = new SysDepartment();
         upd.setId(id);
@@ -133,7 +133,7 @@ public class OrgController {
             throw new BusinessException("校区编码与名称必填");
         }
         if (campusMapper.selectCount(new LambdaQueryWrapper<Campus>().eq(Campus::getCampusCode, body.getCampusCode().trim())) > 0) {
-            throw new BusinessException("校区编码重复");
+            throw new BusinessException(409, "校区编码重复");
         }
         Campus c = new Campus();
         c.setCampusCode(body.getCampusCode().trim());
@@ -157,7 +157,7 @@ public class OrgController {
         }
         if (campusMapper.selectCount(new LambdaQueryWrapper<Campus>()
                 .eq(Campus::getCampusCode, body.getCampusCode().trim()).ne(Campus::getId, id)) > 0) {
-            throw new BusinessException("校区编码重复");
+            throw new BusinessException(409, "校区编码重复");
         }
         Campus upd = new Campus();
         upd.setId(id);
@@ -208,7 +208,7 @@ public class OrgController {
             throw new BusinessException("所属校区不存在");
         }
         if (buildingMapper.selectCount(new LambdaQueryWrapper<Building>().eq(Building::getBuildingCode, body.getBuildingCode().trim())) > 0) {
-            throw new BusinessException("楼宇编码重复");
+            throw new BusinessException(409, "楼宇编码重复");
         }
         Building b = new Building();
         b.setBuildingCode(body.getBuildingCode().trim());
@@ -236,7 +236,7 @@ public class OrgController {
         }
         if (buildingMapper.selectCount(new LambdaQueryWrapper<Building>()
                 .eq(Building::getBuildingCode, body.getBuildingCode().trim()).ne(Building::getId, id)) > 0) {
-            throw new BusinessException("楼宇编码重复");
+            throw new BusinessException(409, "楼宇编码重复");
         }
         Building upd = new Building();
         upd.setId(id);
@@ -292,7 +292,7 @@ public class OrgController {
     public Result<Void> addPoint(@RequestBody AccessPoint body) {
         validatePoint(body);
         if (pointMapper.selectCount(new LambdaQueryWrapper<AccessPoint>().eq(AccessPoint::getPointCode, body.getPointCode().trim())) > 0) {
-            throw new BusinessException("点位编码重复");
+            throw new BusinessException(409, "点位编码重复");
         }
         AccessPoint p = new AccessPoint();
         p.setPointCode(body.getPointCode().trim());
@@ -315,7 +315,7 @@ public class OrgController {
         validatePoint(body);
         if (pointMapper.selectCount(new LambdaQueryWrapper<AccessPoint>()
                 .eq(AccessPoint::getPointCode, body.getPointCode().trim()).ne(AccessPoint::getId, id)) > 0) {
-            throw new BusinessException("点位编码重复");
+            throw new BusinessException(409, "点位编码重复");
         }
         AccessPoint upd = new AccessPoint();
         upd.setId(id);

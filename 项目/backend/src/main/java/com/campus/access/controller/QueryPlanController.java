@@ -74,7 +74,7 @@ public class QueryPlanController {
         }
         if (planMapper.selectCount(new LambdaQueryWrapper<QueryPlan>()
                 .eq(QueryPlan::getUserId, session.getUserId()).eq(QueryPlan::getName, name)) > 0) {
-            throw new BusinessException("方案名称重复，请改名");
+            throw new BusinessException(409, "方案名称重复，请改名");
         }
         QueryPlan plan = new QueryPlan();
         plan.setUserId(session.getUserId());
@@ -100,7 +100,7 @@ public class QueryPlanController {
         }
         if (planMapper.selectCount(new LambdaQueryWrapper<QueryPlan>()
                 .eq(QueryPlan::getUserId, session.getUserId()).eq(QueryPlan::getName, name).ne(QueryPlan::getId, id)) > 0) {
-            throw new BusinessException("方案名称重复，请改名");
+            throw new BusinessException(409, "方案名称重复，请改名");
         }
         QueryPlan upd = new QueryPlan();
         upd.setId(id);

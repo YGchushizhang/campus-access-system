@@ -89,7 +89,7 @@ public class RoleController {
             throw new BusinessException("角色名称不能为空");
         }
         if (roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().eq(SysRole::getRoleCode, roleCode)) > 0) {
-            throw new BusinessException("角色编码已存在");
+            throw new BusinessException(409, "角色编码已存在");
         }
         SysRole role = new SysRole();
         role.setRoleCode(roleCode);
