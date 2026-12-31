@@ -90,6 +90,11 @@ public class PersonController {
             throw new BusinessException("人员不存在");
         }
         Person p = normalize(body);
+        if (isBlank(p.getStudentNo())) p.setStudentNo(old.getStudentNo());
+        if (isBlank(p.getStaffNo())) p.setStaffNo(old.getStaffNo());
+        if (isBlank(p.getIdCard())) p.setIdCard(old.getIdCard());
+        if (isBlank(p.getPhone())) p.setPhone(old.getPhone());
+        if (isBlank(p.getCardNo())) p.setCardNo(old.getCardNo());
         validate(p, id);
         p.setId(id);
         if (p.getStatus() == null) {

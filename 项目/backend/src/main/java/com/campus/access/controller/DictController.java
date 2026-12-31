@@ -115,6 +115,12 @@ public class DictController {
         if (old == null) {
             throw new BusinessException("字典项不存在");
         }
+        if (!isBlank(body.getDictCode()) && !body.getDictCode().trim().equals(old.getDictCode())) {
+            throw new BusinessException("字典归属类别不允许变更");
+        }
+        if (!isBlank(body.getItemCode()) && !body.getItemCode().trim().equals(old.getItemCode())) {
+            throw new BusinessException("字典项编码不允许变更");
+        }
         if (isBlank(body.getItemName())) {
             throw new BusinessException("字典项名称必填");
         }
