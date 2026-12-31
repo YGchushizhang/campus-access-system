@@ -9,8 +9,8 @@
     </Box>
     <Box style={{ height: '376px', flexDirection: 'row', gap: '20px' }}>
       <Box style={{ width: '580px', height: '376px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '20px 24px', flexDirection: 'column', gap: '10px' }}>
-        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>96 条测试用例（高风险 24 条）</Text>
-        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>功能 64 条：覆盖 M-01～M-10 登录权限、基础信息、上报导入、组合查询与轨迹、导出审计、6 类异常、统计报表与日志页面。</Text>
+        <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>100 条测试用例（高风险 24 条）</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>功能 68 条：覆盖 M-01～M-11，含人员批量导入、认领作废、按月归档与定时汇总专项。</Text>
         <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>接口 18 条：包含 12 例越权矩阵（跨角色功能、跨院系查询与越权导出）与 6 例接口契约/错误码/幂等校验。</Text>
         <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>性能 6 条 + 安全合规 8 条：NFR-01～NFR-03 测量、口令哈希、三处脱敏、导出留痕 20 条抽样与密钥红线。</Text>
         <Text style={{ fontSize: '16px', color: '#4A5568' }}>清单：项目/tests/cases/测试用例清单.csv（含完整步骤与预期）。</Text>

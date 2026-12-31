@@ -8,7 +8,7 @@
         <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>已在仓库落地的产物</Text>
         <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>流程文档 01～06、08 与团队分工说明；README、OpenAPI 冻结契约、开发规范、走查记录、G2/G3 评审记录。</Text>
         <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>源码：SpringBoot 后端、Vue3 前端、24 表初始化 SQL 与模拟数据脚本。</Text>
-        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>本次补齐：03 校对签署、模拟数据说明、96 条用例、18 项单元测试、JMeter/Postman、测试样本、一键部署脚本、演示脚本与 PPT、验证留档模板。</Text>
+        <Text style={{ fontSize: '18px', color: '#1A2230', lineHeight: 1.5 }}>本次补齐：03 校对签署、模拟数据说明、100 条用例、18 项单元测试、JMeter/Postman、测试样本、一键部署脚本、演示脚本与 PPT、验证留档模板。</Text>
       </Box>
       <Box style={{ width: '552px', height: '330px', background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: '6px', padding: '22px 26px', flexDirection: 'column', gap: '12px' }}>
         <Text style={{ fontSize: '24px', fontWeight: 'bold', color: '#1E4FA8' }}>按计划后续产出（D6 / D7）</Text>
