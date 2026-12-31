@@ -253,10 +253,11 @@ async function save() {
     return
   }
   if (!form.studentNo.trim() && !form.staffNo.trim() && !form.idCard.trim()) {
-    if (!form.id) {
-      ElMessage.warning('学号、工号、证件号至少填写一个')
-      return
-    }
+    // 编辑时列表证件号为脱敏值不回填，仅持证件号的人员需重新填写完整证件号（DIF-05）
+    ElMessage.warning(form.id
+      ? '该人员仅以证件号标识，列表中的证件号为脱敏值，请重新填写完整证件号后再保存'
+      : '学号、工号、证件号至少填写一个')
+    return
   }
   saving.value = true
   try {

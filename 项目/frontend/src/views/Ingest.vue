@@ -235,9 +235,13 @@
               <span class="filter-label">缺失判定间隔（分钟）</span>
               <el-input-number v-model="reconcileForm.gapMinutes" :min="1" :max="1440" style="width: 140px" />
             </div>
+            <div>
+              <span class="filter-label">缺失通知对象</span>
+              <el-input v-model="reconcileForm.notifyTarget" placeholder="系统管理员" style="width: 150px" />
+            </div>
             <el-button type="primary" :loading="reconciling" @click="doReconcile"><el-icon><Search /></el-icon>发起对账</el-button>
           </div>
-          <el-alert type="info" :closable="false" title="对账口径：统计窗口内该设备正常状态通行记录，相邻记录间隔（含窗口首尾）超过判定间隔的时段列为缺失时段；补录后重新发起对账复核。" style="margin-bottom: 12px" />
+          <el-alert type="info" :closable="false" title="对账口径：统计窗口内该设备正常状态通行记录，相邻记录间隔（含窗口首尾）超过判定间隔的时段列为缺失时段，并自动登记为待处理、通知指定对象；补录后重新发起对账复核，或在缺失明细中标记已处理。" style="margin-bottom: 12px" />
           <template v-if="reconcileResult">
             <el-descriptions :column="3" size="small" border style="margin-bottom: 12px">
               <el-descriptions-item label="设备编号">{{ reconcileResult.deviceCode }}</el-descriptions-item>
@@ -257,17 +261,36 @@
               <el-table-column prop="startTime" label="缺失开始时间" width="180" />
               <el-table-column prop="endTime" label="缺失结束时间" width="180" />
               <el-table-column prop="minutes" label="缺失时长（分钟）" width="160" />
-              <el-table-column label="处理建议" min-width="220">
-                <template #default>
-                  <span class="muted">可通过批量导入补录该时段数据后重新对账复核；无法补齐时登记待处理</span>
+              <el-table-column label="待处理状态" width="110">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.status === 'RESOLVED' ? 'success' : 'warning'">
+                    {{ row.status === 'RESOLVED' ? '已处理' : '待处理' }}
+                  </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="130" fixed="right">
+              <el-table-column label="处理建议" min-width="200">
+                <template #default>
+                  <span class="muted">可通过批量导入补录该时段数据后重新对账复核；无法补齐时可标记已处理并留下说明</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180" fixed="right">
                 <template #default="{ row }">
-                  <el-tag v-if="row.pending" size="small" type="warning" effect="light">已登记待处理</el-tag>
-                  <el-button v-else link type="primary" size="small" :disabled="!store.hasPerm('ingest:edit')" @click="openPending(row)">
-                    登记待处理
-                  </el-button>
+                  <el-button
+                    link
+                    type="primary"
+                    size="small"
+                    :disabled="row.status === 'RESOLVED' || !store.hasPerm('ingest:edit')"
+                    :loading="gapSubmitting"
+                    @click="resolveGap(row)"
+                  >标记已处理</el-button>
+                  <el-button
+                    link
+                    type="primary"
+                    size="small"
+                    :disabled="!store.hasPerm('ingest:edit')"
+                    :loading="gapSubmitting"
+                    @click="notifyGap(row)"
+                  >重新通知</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -350,35 +373,6 @@
       </template>
     </el-dialog>
 
-    <!-- 对账缺失时段登记待处理 -->
-    <el-dialog v-model="pendingVisible" title="登记对账缺失时段待处理" width="520px" destroy-on-close>
-      <el-form label-width="96px">
-        <el-form-item label="门禁设备">
-          <span>{{ reconcileResult ? reconcileResult.deviceCode + ' · ' + reconcileResult.deviceName : '—' }}</span>
-        </el-form-item>
-        <el-form-item label="缺失时段">
-          <span class="mono">{{ pendingTarget ? pendingTarget.startTime + ' ~ ' + pendingTarget.endTime : '—' }}</span>
-        </el-form-item>
-        <el-form-item label="缺失时长">
-          <span>{{ pendingTarget ? pendingTarget.minutes : 0 }} 分钟</span>
-        </el-form-item>
-        <el-form-item label="登记说明" required>
-          <el-input
-            v-model="pendingForm.opinion"
-            type="textarea"
-            :rows="3"
-            maxlength="240"
-            show-word-limit
-            placeholder="请填写无法补齐的原因与后续跟进方式（必填）"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="pendingVisible = false">取消</el-button>
-        <el-button type="primary" :loading="pendingSubmitting" @click="submitPending">确认登记</el-button>
-      </template>
-    </el-dialog>
-
     <!-- 作废弹窗 -->
     <el-dialog v-model="voidVisible" title="作废通行记录" width="480px" destroy-on-close>
       <el-form label-width="90px">
@@ -397,7 +391,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import request, { download } from '@/api/request'
 import { useUserStore } from '@/stores/user'
@@ -592,7 +586,7 @@ async function loadTasks() {
 
 // ============ 对账 ============
 const deviceOptions = ref([])
-const reconcileForm = reactive({ deviceId: null, timeRange: [], gapMinutes: 30 })
+const reconcileForm = reactive({ deviceId: null, timeRange: [], gapMinutes: 30, notifyTarget: '系统管理员' })
 const reconciling = ref(false)
 const reconcileResult = ref(null)
 
@@ -620,49 +614,53 @@ async function doReconcile() {
       deviceId: reconcileForm.deviceId,
       startTime: reconcileForm.timeRange[0],
       endTime: reconcileForm.timeRange[1],
-      gapMinutes: reconcileForm.gapMinutes
+      gapMinutes: reconcileForm.gapMinutes,
+      notifyTarget: reconcileForm.notifyTarget || '系统管理员'
     })
   } finally {
     reconciling.value = false
   }
 }
 
-// ============ 对账缺失时段登记待处理 ============
-const pendingVisible = ref(false)
-const pendingSubmitting = ref(false)
-const pendingTarget = ref(null)
-const pendingForm = reactive({ opinion: '' })
+// ============ 对账缺失待处理（后端对账时自动登记，v1.1.0 契约） ============
+const gapSubmitting = ref(false)
 
-function openPending(row) {
+async function resolveGap(row) {
   if (!store.hasPerm('ingest:edit')) {
-    ElMessage.warning('当前账号无「导入/认领/对账操作」权限，无法登记待处理')
+    ElMessage.warning('当前账号无「导入/认领/对账操作」权限，无法标记处理')
     return
   }
-  pendingTarget.value = row
-  pendingForm.opinion = ''
-  pendingVisible.value = true
+  const input = await ElMessageBox.prompt('可填写补录批次或处理方式（选填）', '标记缺失时段已处理', {
+    confirmButtonText: '确认',
+    cancelButtonText: '取消',
+    inputValue: ''
+  }).catch(() => null)
+  if (!input) return
+  gapSubmitting.value = true
+  try {
+    await request.post('/api/ingest/reconcile-pending/' + row.id + '/resolve', { remark: input.value || null })
+    row.status = 'RESOLVED'
+    ElMessage.success('该缺失时段已标记处理')
+  } finally {
+    gapSubmitting.value = false
+  }
 }
 
-async function submitPending() {
-  if (!pendingForm.opinion.trim()) {
-    ElMessage.warning('请填写登记说明')
+async function notifyGap(row) {
+  if (!store.hasPerm('ingest:edit')) {
+    ElMessage.warning('当前账号无「导入/认领/对账操作」权限，无法发起通知')
     return
   }
-  pendingSubmitting.value = true
+  gapSubmitting.value = true
   try {
-    const task = await request.post('/api/ingest/reconcile-pending', {
-      deviceId: reconcileResult.value ? reconcileResult.value.deviceId : null,
-      startTime: pendingTarget.value.startTime,
-      endTime: pendingTarget.value.endTime,
-      gapMinutes: reconcileResult.value ? reconcileResult.value.gapMinutes : null,
-      opinion: pendingForm.opinion.trim()
+    await request.post('/api/ingest/reconcile-pending/notify', {
+      ids: [row.id],
+      notifyTarget: reconcileForm.notifyTarget || '系统管理员'
     })
-    pendingTarget.value.pending = true
-    pendingTarget.value.pendingId = task && task.id
-    pendingVisible.value = false
-    ElMessage.success('缺失时段已登记待处理')
+    row.notified = 1
+    ElMessage.success('已重新通知：' + (reconcileForm.notifyTarget || '系统管理员'))
   } finally {
-    pendingSubmitting.value = false
+    gapSubmitting.value = false
   }
 }
 
