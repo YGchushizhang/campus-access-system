@@ -1,4 +1,4 @@
-# 前端依赖与构建产物
+﻿# 前端依赖与构建产物
 项目/frontend/node_modules/
 项目/frontend/dist/
 
@@ -38,3 +38,6 @@ __pycache__/
 
 # 部署验证证据日志（docs/evidence 需入库留档）
 !docs/evidence/*.log
+
+# 压测数据集（WBS 3.2，按 RK-07 固定种子现生成，不入库）
+项目/sql/large_data.sql
