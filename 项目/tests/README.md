@@ -2,8 +2,8 @@
 
 | 目录 / 文件 | 内容 | 关联条款 |
 | --- | --- | --- |
-| `cases/测试用例清单.csv` | 96 条用例完整字段（编号、类别、模块、关联 FR/NFR/AC、前置条件、步骤、预期、优先级、高风险、执行状态） | 06 §3 / §7 |
-| `cases/测试用例清单.md` | 96 条用例速览表 | 06 §7 |
+| `cases/测试用例清单.csv` | 100 条用例完整字段（编号、类别、模块、关联 FR/NFR/AC、前置条件、步骤、预期、优先级、高风险、执行状态） | 06 §3 / §7 |
+| `cases/测试用例清单.md` | 100 条用例速览表 | 06 §7 |
 | `defects/缺陷清单.md` | DEF- 编号模板、等级与处理时效口径，当前待执行无已登记缺陷 | 06 §3 / §5 |
 | `jmeter/*.jmx` | NFR-01 组合查询、NFR-02 导出、NFR-03 50 并发上报 3 份压测脚本 | 03 表 5、06 §5 |
 | `postman/campus-access.postman_collection.json` | Postman v2.1 接口用例集合（7 组 41 请求，含 12 例越权矩阵） | 04 §5、06 §3 |
@@ -12,7 +12,7 @@
 
 - 测试数据样本：`项目/testdata/`（由 `项目/tools/gen_test_data.py` 生成，说明见 `docs/模拟数据说明.md`）
 - 后端单元测试：`项目/backend/src/test/java/...`（`mvn test` 执行）
-- 用例清单生成：`python 项目/tools/gen_test_cases.py`（96 条 / 高风险 24 条，口径与 06 §7 一致）
+- 用例清单生成：`python 项目/tools/gen_test_cases.py`（100 条 / 高风险 24 条，口径与 06 §7 一致）
 
 ## JMeter 执行约定
 

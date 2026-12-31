@@ -178,15 +178,15 @@ def check_schema():
         error("无法读取 schema.sql")
         return
     catalog = re.findall(r"(?i)CREATE TABLE\s+([a-zA-Z0-9_]+)", text)
-    if len(catalog) != 25:
-        error("schema.sql 表数量应为 25，当前为 %d" % len(catalog))
+    if len(catalog) != 28:
+        error("schema.sql 表数量应为 28，当前为 %d" % len(catalog))
     for key in ("uk_event_id", "uk_record_rule", "uk_anomaly_no", "uk_batch_id", "uk_report_date"):
         if key not in text:
             error("schema.sql 缺少唯一约束/唯一键：%s" % key)
-    # 归档表与按月归档事件（WBS 3.1/3.3，对齐 NFR-01）
-    for key in ("pass_record_archive", "idx_archive_campus_time", "evt_archive_pass_record"):
+    # 归档表与按月归档索引（WBS 3.1/3.3，对齐 NFR-01；归档由 ArchiveTask 应用层调度）
+    for key in ("pass_record_archive", "idx_archive_campus_time"):
         if key not in text:
-            error("schema.sql 缺少按月归档表/索引/事件：%s" % key)
+            error("schema.sql 缺少按月归档表/索引：%s" % key)
 
 
 def check_todo():

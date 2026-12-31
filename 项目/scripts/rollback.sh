@@ -12,12 +12,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 BACKUP_ID=""
 REINIT=0
 ROLLBACK_JAR=""
-for arg in "$@"; do
-  case "$arg" in
-    --backup) shift; BACKUP_ID="${1:-}" ;;
-    --reinit) REINIT=1 ;;
-    --jar) shift; ROLLBACK_JAR="${1:-}" ;;
-    *) die "未知参数：$arg" ;;
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --backup) BACKUP_ID="${2:-}"; shift 2 ;;
+    --reinit) REINIT=1; shift ;;
+    --jar) ROLLBACK_JAR="${2:-}"; shift 2 ;;
+    *) die "未知参数：$1" ;;
   esac
 done
 

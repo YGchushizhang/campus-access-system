@@ -1,7 +1,6 @@
 package com.campus.access.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.access.common.BusinessException;
 import com.campus.access.common.MaskUtil;
 import com.campus.access.common.PageResult;
@@ -56,7 +55,7 @@ public class RecordService {
     public RecordQuery buildQuery(Map<String, String> p, String action) {
         RecordQuery q = new RecordQuery();
         int defaultDays = paramService.getInt("default_query_days", 7);
-        int maxDays = paramService.getInt("max_query_days", 90);
+        int maxDays = Math.min(paramService.getInt("max_query_days", 90), 365);
         LocalDateTime start = TimeUtil.parseDateTime(s(p.get("startTime")));
         LocalDateTime end = TimeUtil.parseDateTimeEnd(s(p.get("endTime")));
         LocalDateTime now = LocalDateTime.now();
@@ -109,10 +108,14 @@ public class RecordService {
             }
             q.setSource(source);
         }
-        Map<String, String> cols = Map.of("passTime", "r.pass_time", "id", "r.id", "personName", "r.person_name");
+        Map<String, String> cols = Map.of("passTime", "r.pass_time", "id", "r.id",
+                "personName", "COALESCE(r.person_name, p.name)");
         String sortField = s(p.get("sortField"));
-        String col = sortField == null ? "r.pass_time" : cols.getOrDefault(sortField, "r.pass_time");
+        String kind = sortField != null && cols.containsKey(sortField) ? sortField : "passTime";
+        String col = cols.get(kind);
         String dir = "asc".equalsIgnoreCase(s(p.get("sortOrder"))) ? "ASC" : "DESC";
+        q.setSortKind(kind);
+        q.setSortDesc("DESC".equals(dir));
         if ("r.id".equals(col)) {
             q.setOrderBy("r.id " + dir);
         } else {
@@ -124,11 +127,19 @@ public class RecordService {
     public PageResult<RecordVO> queryPage(RecordQuery q, long page, long size) {
         long p = Math.max(1, page);
         long sz = Math.min(Math.max(1, size), 100);
-        Page<RecordVO> result = recordMapper.selectRecordPage(new Page<>(p, sz), q);
-        for (RecordVO vo : result.getRecords()) {
+        long total = recordMapper.selectRecordCount(q);
+        List<RecordVO> records = new ArrayList<>();
+        if (total > 0) {
+            long offset = Math.max(0, (p - 1) * sz);
+            List<Long> ids = recordMapper.selectRecordIdPage(q, offset, (int) sz);
+            if (!ids.isEmpty()) {
+                records = recordMapper.selectRecordByIds(q, ids);
+            }
+        }
+        for (RecordVO vo : records) {
             accessGuard.maskRecord(vo);
         }
-        return new PageResult<>(result.getRecords(), result.getTotal(), p, sz);
+        return new PageResult<>(records, total, p, sz);
     }
 
     /** keyset 深分页：基于上一页最后一条记录的(pass_time,id)游标翻页，避免大偏移量扫描 */
@@ -142,8 +153,10 @@ public class RecordService {
         return new PageResult<>(list, total, 0, sz);
     }
 
-    public List<RecordVO> queryList(RecordQuery q, int offset, int limit, boolean maskAlways) {
-        List<RecordVO> list = recordMapper.selectRecordList(q, offset, limit);
+    public List<RecordVO> queryListByCursor(RecordQuery q, RecordVO cursor, int limit, boolean maskAlways) {
+        String sortKind = q.getSortKind() == null ? "passTime" : q.getSortKind();
+        boolean desc = q.getSortDesc() == null || q.getSortDesc();
+        List<RecordVO> list = recordMapper.selectRecordListByCursor(q, cursor, sortKind, desc, limit);
         for (RecordVO vo : list) {
             if (maskAlways) {
                 String rawIdCard = vo.getIdCard();

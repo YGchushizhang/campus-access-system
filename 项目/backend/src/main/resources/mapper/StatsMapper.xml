@@ -13,8 +13,7 @@
         SELECT COUNT(*) FROM pass_record r
         WHERE r.status = 'NORMAL'
           AND r.pass_time &gt;= #{start} AND r.pass_time &lt;= #{end}
-        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
-        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+        <include refid="filter"/>
     </select>
 
     <select id="countGatePass" resultType="Long">
@@ -24,8 +23,7 @@
         WHERE r.status = 'NORMAL' AND r.pass_result = 'SUCCESS' AND p.point_type = 'GATE'
           AND r.direction = #{direction}
           AND r.pass_time &gt;= #{start} AND r.pass_time &lt;= #{end}
-        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
-        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+        <include refid="filter"/>
     </select>
 
     <select id="countOnCampus" resultType="Long">
@@ -48,8 +46,7 @@
         JOIN pass_record r ON a.record_id = r.id
         WHERE r.status = 'NORMAL'
           AND a.occur_time &gt;= #{start} AND a.occur_time &lt;= #{end}
-        <if test="campusId != null"> AND r.campus_id = #{campusId}</if>
-        <if test="deptId != null"> AND r.dept_id = #{deptId}</if>
+        <include refid="filter"/>
     </select>
 
     <select id="selectAnomalyTypeCounts" resultType="map">
@@ -58,6 +55,7 @@
         JOIN pass_record r ON a.record_id = r.id
         WHERE r.status = 'NORMAL'
           AND a.occur_time &gt;= #{start} AND a.occur_time &lt;= #{end}
+        <include refid="filter"/>
         GROUP BY a.rule_type
         ORDER BY a.rule_type ASC
     </select>

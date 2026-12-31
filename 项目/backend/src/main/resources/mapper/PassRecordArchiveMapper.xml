@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.access.mapper.PassRecordArchiveMapper">
+
+    <select id="selectArchiveIds" resultType="long">
+        SELECT id FROM pass_record
+        WHERE pass_time &lt; #{cutoff}
+        ORDER BY pass_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="copyByIds">
+        INSERT INTO pass_record_archive (
+            id, event_id, device_id, device_code, point_id, building_id, campus_id, dept_id,
+            person_id, person_key, person_name, pass_time, direction, pass_mode, pass_result,
+            fail_reason, snapshot_url, status, source, handle_opinion, handle_user, handle_time, created_at
+        )
+        SELECT
+            id, event_id, device_id, device_code, point_id, building_id, campus_id, dept_id,
+            person_id, person_key, person_name, pass_time, direction, pass_mode, pass_result,
+            fail_reason, snapshot_url, status, source, handle_opinion, handle_user, handle_time, created_at
+        FROM pass_record
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </insert>
+
+    <delete id="deleteByIds">
+        DELETE FROM pass_record WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <select id="countArchive" resultType="long">
+        SELECT COUNT(*) FROM pass_record_archive
+    </select>
+
+</mapper>

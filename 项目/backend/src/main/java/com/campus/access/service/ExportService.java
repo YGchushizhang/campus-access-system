@@ -136,11 +136,11 @@ public class ExportService {
                     WriteSheet infoSheet = EasyExcel.writerSheet(0, "导出说明").head(infoHead).build();
                     writer.write(infoRows, infoSheet);
                     WriteSheet dataSheet = EasyExcel.writerSheet(1, "通行记录").head(head).build();
-                    int offset = 0;
                     int batchSize = 2000;
                     int seq = 0;
-                    while (offset < task.getRowCount()) {
-                        List<RecordVO> batch = recordService.queryList(q, offset, batchSize, true);
+                    RecordVO cursor = null;
+                    while (true) {
+                        List<RecordVO> batch = recordService.queryListByCursor(q, cursor, batchSize, true);
                         if (batch.isEmpty()) {
                             break;
                         }
@@ -168,7 +168,10 @@ public class ExportService {
                             rows.add(row);
                         }
                         writer.write(rows, dataSheet);
-                        offset += batch.size();
+                        cursor = batch.get(batch.size() - 1);
+                        if (batch.size() < batchSize) {
+                            break;
+                        }
                     }
                 } finally {
                     writer.finish();

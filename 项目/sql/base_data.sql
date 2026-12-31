@@ -144,7 +144,8 @@ INSERT INTO sys_param (param_key, param_name, param_value, value_type, remark) V
 ('stats_max_days','统计查询最长天数','365','NUMBER','统计分析时间范围上限'),
 ('export_sync_threshold','同步导出条数门槛','10000','NUMBER','超过该条数转异步导出'),
 ('heartbeat_online_minutes','设备在线判定阈值(分钟)','5','NUMBER','最近上报时间在该阈值内视为在线'),
-('log_retain_days','日志保留天数','180','NUMBER','操作与登录日志保留策略'),
+('log_retain_days','日志保留天数','180','NUMBER','操作与登录日志保留策略，不得低于180天'),
+('archive_retention_months','通行记录在线保留月数','12','NUMBER','超过该月数的通行记录按月归档，在线可查询最近12个月'),
 ('daily_report_enabled','每日汇总定时任务开关','1','NUMBER','1=开启 0=关闭'),
 ('reconcile_gap_minutes','对账缺失判定间隔(分钟)','30','NUMBER','对账时不连续时间段超过该间隔视为缺失'),
 ('batch_report_max','单次上报批量上限','10000','NUMBER','批量上报接口单次最大事件数');

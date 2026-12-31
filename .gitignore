@@ -12,8 +12,6 @@
 .idea/
 .vscode/
 
-# 旧作业压缩包（文档与代码已在仓库中）
-20261228作业_软件1班第10组.zip
 
 # 临时文件
 _tmp*/
@@ -34,3 +32,9 @@ _tmp*/
 项目/backend/src/test/resources/application-test.yml
 docs/演示PPT/.slidep/
 __pycache__/
+
+# 本地作业（仅本机使用，不上传 GitHub）
+作业/
+
+# 部署验证证据日志（docs/evidence 需入库留档）
+!docs/evidence/*.log
