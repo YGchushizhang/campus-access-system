@@ -1,0 +1,27 @@
+[2026-12-31 20:34:00] [INFO] 开始部署验证，证据编号=EVP-20261231_203400，执行人=陈垂琛（可用 DEPLOY_OPERATOR 覆盖）
+--- V-1 后端探活 ---
+[2026-12-31 20:34:00] [INFO] V-1 PASS
+--- V-2 前端与代理 ---
+[2026-12-31 20:34:00] [INFO] V-2 PASS
+--- V-3 演示账号与权限冒烟 ---
+captcha ready for admin: c759a29b...
+captcha ready for security: cea990f2...
+captcha ready for counselor: 3f43d2eb...
+captcha ready for auditor: 75042dc3...
+V-3 自动化部分：验证码接口可用；完整四角色登录与 12 例越权矩阵请执行 Postman 集合 02 组
+[2026-12-31 20:34:00] [INFO] V-3 部分自动核验完成，完整结论以 Postman/人工记录为准
+--- V-4 主链路冒烟（人工/浏览器） ---
+按 08 §3 V-4 依次执行并留存截图/导出文件：
+1) 查询今日通行记录 -> 2) 打开详情（抓拍图/占位图 + 前后 5 分钟临近记录）-> 3) 查看人员轨迹
+-> 4) 导出当前结果并下载（核对「导出说明」页）-> 5) 异常待办处置 1 条
+-> 6) 统计概览 4 项指标与图表 -> 7) 手动生成昨日汇总并下载 -> 8) 核对操作日志 QUERY/EXPORT/ANOMALY_HANDLE
+[2026-12-31 20:34:00] [INFO] V-4 待人工执行并记录证据编号
+--- V-5 设备上报冒烟 ---
+首次：{"code":0,"message":"success","data":{"duplicate":false,"recordId":5457,"eventId":"DEPLOY-SMOKE-001","matched":true,"status":"NORMAL"},"traceId":"c97da2323b614b93"}
+重复：{"code":0,"message":"success","data":{"duplicate":true,"recordId":5457,"eventId":"DEPLOY-SMOKE-001","status":"NORMAL"},"traceId":"03d3545d3ae44fcc"}
+[2026-12-31 20:34:00] [INFO] V-5 PASS（幂等命中）
+--- V-6 配置与密钥红线检查 ---
+[2026-12-31 20:34:00] [INFO] application.yml 的 DB_PASSWORD 为环境变量引用
+[2026-12-31 20:34:00] [INFO] sys_user 口令全部为 BCrypt 哈希
+[2026-12-31 20:34:06] [INFO] V-6 PASS（未发现真实密钥；模拟数据均为脚本生成）
+[2026-12-31 20:34:06] [INFO] 验证结束，证据日志：/d/大学/大三上/实训/基于 SpringBoot 和 Vue3 的校园门禁通行记录查询系统的设计与实现/项目/scripts/runtime/logs/verify_EVP-20261231_203400.log；请将执行人/时间/结论/证据编号归档到 docs/部署验证与回滚演练记录.md

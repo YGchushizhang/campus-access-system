@@ -1,0 +1,769 @@
+{
+  "generated_at": "2026-12-31 20:32:45",
+  "base": "http://127.0.0.1:8081",
+  "results": [
+    {
+      "id": "TC-M01-01",
+      "title": "登录：admin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TC-M01-01",
+      "title": "登录：security",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TC-M01-01",
+      "title": "登录：counselor",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TC-M01-01",
+      "title": "登录：auditor",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TC-M01-05",
+      "title": "角色权限集差异（admin ⊃ counselor）",
+      "pass": true,
+      "detail": "admin=30 counselor=6"
+    },
+    {
+      "id": "TC-M01-03",
+      "title": "停用账号拒绝登录",
+      "pass": true,
+      "detail": "{'code': 403, 'message': '账号已停用，请联系管理员', 'data': None, 'traceId': 'b9cf9d9206fc4cf4'}"
+    },
+    {
+      "id": "TC-M01-02",
+      "title": "5 次错误口令锁定 10 分钟",
+      "pass": true,
+      "detail": "locked=True msg=账号已锁定，请约 10 分钟后重试"
+    },
+    {
+      "id": "TC-M01-02b",
+      "title": "管理员重置口令后解封",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TC-M01-06",
+      "title": "退出后会话失效",
+      "pass": true,
+      "detail": "me=401/401"
+    },
+    {
+      "id": "TC-API-01",
+      "title": "counselor 直连 /api/anomalies",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-02",
+      "title": "auditor 直连 /api/records",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-03",
+      "title": "auditor 提交导出任务",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-04",
+      "title": "counselor 跨院系查询 deptId=2",
+      "pass": true,
+      "detail": "(200, 403, '超出数据范围：仅可访问本院系数据')"
+    },
+    {
+      "id": "TC-API-05",
+      "title": "counselor 越权导出他院系",
+      "pass": true,
+      "detail": "(200, 403)"
+    },
+    {
+      "id": "TC-API-06",
+      "title": "counselor 调用用户管理",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-07",
+      "title": "counselor 调用角色配置",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-08",
+      "title": "counselor 调用异常规则",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-09",
+      "title": "auditor 请求统计导出（明细维度 person 已不在冻结契约）",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-API-10",
+      "title": "上报无设备凭证",
+      "pass": true,
+      "detail": "(200, 4002)"
+    },
+    {
+      "id": "TC-API-11",
+      "title": "未登录访问受保护接口",
+      "pass": true,
+      "detail": "(401, 401)"
+    },
+    {
+      "id": "TC-API-12",
+      "title": "越权拒绝可追溯（AUTH 日志）",
+      "pass": true,
+      "detail": "count=9"
+    },
+    {
+      "id": "TC-API-13",
+      "title": "统一响应结构 code/message/data/traceId",
+      "pass": true,
+      "detail": "['code', 'message', 'data', 'traceId']"
+    },
+    {
+      "id": "TC-API-14",
+      "title": "参数校验返回 400",
+      "pass": true,
+      "detail": "(200, 400)"
+    },
+    {
+      "id": "TC-API-15",
+      "title": "资源不存在 404",
+      "pass": true,
+      "detail": "(200, 404)"
+    },
+    {
+      "id": "TC-API-16",
+      "title": "唯一约束冲突错误码 409",
+      "pass": true,
+      "detail": "(409, '校区编码重复')"
+    },
+    {
+      "id": "TC-M04-01",
+      "title": "多条件组合查询与分页排序",
+      "pass": true,
+      "detail": "4301"
+    },
+    {
+      "id": "TC-M04-01b",
+      "title": "排序方向生效",
+      "pass": true,
+      "detail": "2026-12-20 06:32:00"
+    },
+    {
+      "id": "TC-M04-03",
+      "title": "跨度 91 天被阻止",
+      "pass": true,
+      "detail": "查询时间跨度超过上限（90 天），请缩小时间范围"
+    },
+    {
+      "id": "TC-M04-04",
+      "title": "空结果返回空列表",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M04-02",
+      "title": "未指定时间使用默认最近 7 天",
+      "pass": true,
+      "detail": "2288"
+    },
+    {
+      "id": "TC-M04-05",
+      "title": "记录详情含设备/点位/人员/抓拍",
+      "pass": true,
+      "detail": "['record', 'nearby']"
+    },
+    {
+      "id": "TC-M04-07",
+      "title": "详情返回前后 5 分钟临近记录",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M04-08",
+      "title": "人员 7 天轨迹与明细条数一致",
+      "pass": true,
+      "detail": "total=17 sum=17"
+    },
+    {
+      "id": "TC-M04-01c",
+      "title": "游标深分页可用且无重复",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "id": "TC-M03-10",
+      "title": "待认领认领 10 条与作废 5 条",
+      "pass": true,
+      "detail": "claim=10 void=5 pending=20"
+    },
+    {
+      "id": "TC-SEC-02",
+      "title": "通行记录证件号/手机号脱敏",
+      "pass": true,
+      "detail": "sample100"
+    },
+    {
+      "id": "TC-SEC-03",
+      "title": "人员接口响应脱敏",
+      "pass": true,
+      "detail": "sample100"
+    },
+    {
+      "id": "TC-API-04b",
+      "title": "counselor 仅见本院系数据",
+      "pass": true,
+      "detail": "depts={1} own=1"
+    },
+    {
+      "id": "TC-M09-05",
+      "title": "查询方案保存与列表",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "id": "TC-M09-05b",
+      "title": "查询方案修改/设默认/删除",
+      "pass": true,
+      "detail": "(0, 0, 0)"
+    },
+    {
+      "id": "TC-M05-01",
+      "title": "提交导出任务（含说明页/记录数）",
+      "pass": true,
+      "detail": "('SYNC', 1155, 'SUCCESS')"
+    },
+    {
+      "id": "TC-M05-01b",
+      "title": "导出文件可下载（xlsx）",
+      "pass": true,
+      "detail": "bytes=104797"
+    },
+    {
+      "id": "TC-M05-05",
+      "title": "导出审计列表可见任务",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "id": "TC-M05-06",
+      "title": "越权下载他人导出文件被拒绝",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "id": "TC-M05-04",
+      "title": "导出任务重试",
+      "pass": true,
+      "detail": "(400, '仅失败任务可以重试')"
+    },
+    {
+      "id": "TC-M05-01c",
+      "title": "导出说明页与数据页齐备",
+      "pass": true,
+      "detail": "['导出说明', '通行记录']"
+    },
+    {
+      "id": "TC-M03-07",
+      "title": "1 万条导入预校验",
+      "pass": true,
+      "detail": "{'total': 10000, 'validCount': 9990, 'invalidCount': 10}"
+    },
+    {
+      "id": "TC-M03-08",
+      "title": "导入确认与错误行清单",
+      "pass": true,
+      "detail": "{'successCount': 9990, 'failCount': 10}"
+    },
+    {
+      "id": "TC-M02-09",
+      "title": "人员导入 1000 条预校验（唯一性校验生效）",
+      "pass": true,
+      "detail": "{'total': 1000, 'validCount': 818, 'invalidCount': 182}"
+    },
+    {
+      "id": "TC-M02-09b",
+      "title": "人员导入确认与预校验一致",
+      "pass": true,
+      "detail": "818"
+    },
+    {
+      "id": "TC-M03-07b",
+      "title": "导入模板下载",
+      "pass": true,
+      "detail": "3810"
+    },
+    {
+      "id": "TC-M02-09c",
+      "title": "导入任务列表",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "id": "TC-M03-04b",
+      "title": "拒收日志可查",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "id": "TC-M03-01",
+      "title": "单条上报落库",
+      "pass": true,
+      "detail": "{'code': 0, 'message': 'success', 'data': {'duplicate': False, 'recordId': 15447, 'eventId': 'D4-SINGLE-001', 'matched': True, 'status': 'NORMAL'}, 'traceId': 'ad04ae49f0e54250'}"
+    },
+    {
+      "id": "TC-M03-02",
+      "title": "重复事件号幂等",
+      "pass": true,
+      "detail": "{'code': 0, 'message': 'success', 'data': {'duplicate': True, 'recordId': 15447, 'eventId': 'D4-SINGLE-001', 'status': 'NORMAL'}, 'traceId': '52b38a8d33ea43bd'}"
+    },
+    {
+      "id": "TC-M03-03",
+      "title": "人员未匹配落库待认领",
+      "pass": true,
+      "detail": "{'code': 0, 'message': 'success', 'data': {'duplicate': False, 'recordId': 15448, 'eventId': 'D4-SINGLE-UNMATCH', 'matched': False, 'status': 'PENDING_CLAIM'}, 'traceId': 'b6036a7e119c4ecc'}"
+    },
+    {
+      "id": "TC-API-17",
+      "title": "未登记设备拒收 4001",
+      "pass": true,
+      "detail": "{'code': 4001, 'message': '设备未登记：DEV_NOT_EXIST', 'data': None, 'traceId': 'e01ea4f154ae4ae4'}"
+    },
+    {
+      "id": "TC-API-17b",
+      "title": "错误凭证拒收 4002",
+      "pass": true,
+      "detail": "{'code': 4002, 'message': '设备凭证无效', 'data': None, 'traceId': 'eecb023b55cd4d6a'}"
+    },
+    {
+      "id": "TC-M03-05",
+      "title": "1 万条批量上报含 100 重复",
+      "pass": true,
+      "detail": "{'received': 10000, 'inserted': 9900, 'duplicates': 100, 'failed': 0}"
+    },
+    {
+      "id": "TC-PERF-05",
+      "title": "50 并发 1 万上报成功率 ≥99.9%",
+      "pass": true,
+      "detail": "http_ok=50 rate=1.0000 10.3s errors=[]"
+    },
+    {
+      "id": "TC-M03-06",
+      "title": "批量上报超过上限返回 4005",
+      "pass": true,
+      "detail": "(200, 4005)"
+    },
+    {
+      "id": "TC-M06-01",
+      "title": "6 类异常规则配置",
+      "pass": true,
+      "detail": "6"
+    },
+    {
+      "id": "TC-M06-02",
+      "title": "规则阈值越界被阻止",
+      "pass": true,
+      "detail": "(400, '失败次数阈值应在 1~60 之间')"
+    },
+    {
+      "id": "TC-M06-04",
+      "title": "6 类异常均有样本",
+      "pass": true,
+      "detail": "{'NO_PERMISSION': 6, 'OFF_HOURS': 10182, 'MULTI_FAIL': 4, 'REVERSE_PASS': 400, 'BLACKLIST': 78, 'STRANGER': 5426}"
+    },
+    {
+      "id": "TC-M06-06b",
+      "title": "异常详情含规则/记录/处置日志",
+      "pass": true,
+      "detail": "['anomaly', 'rule', 'record', 'handleLogs']"
+    },
+    {
+      "id": "TC-M06-07b",
+      "title": "处置意见必填",
+      "pass": true,
+      "detail": "(400, '处置意见必填')"
+    },
+    {
+      "id": "TC-M06-07",
+      "title": "异常处置成功",
+      "pass": true,
+      "detail": "(0, 'success')"
+    },
+    {
+      "id": "TC-M06-08",
+      "title": "已处置再次处置须变更原因",
+      "pass": true,
+      "detail": "(400, '已处理记录再次处置须填写变更原因')"
+    },
+    {
+      "id": "TC-M06-06",
+      "title": "异常待办按类型/状态筛选",
+      "pass": true,
+      "detail": "5425"
+    },
+    {
+      "id": "TC-M06-03",
+      "title": "规则停用/启用生效且历史保留",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M10-02",
+      "title": "关注名单新增",
+      "pass": true,
+      "detail": "(0, 'success')"
+    },
+    {
+      "id": "TC-M10-02b",
+      "title": "关注名单修改/撤销",
+      "pass": true,
+      "detail": "(0, 0)"
+    },
+    {
+      "id": "TC-M07-01",
+      "title": "概览指标与明细核对",
+      "pass": true,
+      "detail": "todayPass=669 detail=1543"
+    },
+    {
+      "id": "TC-SEC-03b",
+      "title": "概览含设备在线率字段",
+      "pass": true,
+      "detail": "['date', 'todayIn', 'todayOut', 'todayPass', 'todayTotal', 'currentOnCampus', 'todayAnomaly', 'deviceTotal', 'deviceOnline', 'deviceOnlineRate', 'onlineThresholdMinutes']"
+    },
+    {
+      "id": "TC-M07-03",
+      "title": "8 类多维统计返回数据",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "TC-M07-06",
+      "title": "统计 total 与明细一致（7 类）",
+      "pass": true,
+      "detail": "{'trend': 0, 'hour': 0, 'building': 0, 'point': 0, 'dept': 0, 'mode': 0, 'result': 0, 'anomalyRate': 0}"
+    },
+    {
+      "id": "TC-M07-04",
+      "title": "统计范围超过 365 天被提示",
+      "pass": true,
+      "detail": "统计时间范围不能超过 365 天"
+    },
+    {
+      "id": "TC-M07-05",
+      "title": "日/月粒度合计一致",
+      "pass": true,
+      "detail": "(17166, 17166)"
+    },
+    {
+      "id": "TC-M11-01",
+      "title": "手动生成日报",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M05-07",
+      "title": "日报下载",
+      "pass": true,
+      "detail": "7862"
+    },
+    {
+      "id": "TC-M02-01",
+      "title": "新增校区",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M02-01b",
+      "title": "楼宇/点位绑定",
+      "pass": true,
+      "detail": "(0, 0)"
+    },
+    {
+      "id": "TC-M02-02",
+      "title": "点位编码重复被阻止（409）",
+      "pass": true,
+      "detail": "(409, '点位编码重复')"
+    },
+    {
+      "id": "TC-M02-04",
+      "title": "设备登记与绑定点位",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M02-05",
+      "title": "设备编号重复被阻止（409）",
+      "pass": true,
+      "detail": "(409, '设备编号重复：D4-DEV')"
+    },
+    {
+      "id": "TC-M02-07",
+      "title": "停用设备",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M02-04b",
+      "title": "无记录设备可删除",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M02-06",
+      "title": "设备在线状态按心跳判定返回",
+      "pass": true,
+      "detail": "12 台"
+    },
+    {
+      "id": "TC-M02-03",
+      "title": "已产生记录的点位仅可停用",
+      "pass": true,
+      "detail": "(400, '该点位已存在 1456 条通行记录，不得删除，仅可停用')"
+    },
+    {
+      "id": "TC-M02-08",
+      "title": "人员单条新增",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M02-08b",
+      "title": "学号唯一校验（409）",
+      "pass": true,
+      "detail": "(409, '学号在有效期内已存在：2024010001')"
+    },
+    {
+      "id": "TC-M02-08c",
+      "title": "DIF-05：脱敏人员空值沿用原值保存",
+      "pass": true,
+      "detail": "(0, 'success')"
+    },
+    {
+      "id": "TC-M02-08d",
+      "title": "人员停用",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-SEC-04",
+      "title": "导出文件人员标识脱敏",
+      "pass": true,
+      "detail": "rows=1544"
+    },
+    {
+      "id": "TC-M09-06",
+      "title": "字典项新增",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M09-06d",
+      "title": "字典归属变更被拒绝（400）",
+      "pass": true,
+      "detail": "(400, '字典归属类别不允许变更')"
+    },
+    {
+      "id": "TC-M09-06b",
+      "title": "DIF-07：仅名称修改生效",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M09-06c",
+      "title": "字典项删除",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M08-04",
+      "title": "业务参数查询",
+      "pass": true,
+      "detail": "11"
+    },
+    {
+      "id": "TC-M08-04b",
+      "title": "业务参数保存生效",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M01-05b",
+      "title": "用户新增",
+      "pass": true,
+      "detail": "(0, 'success')"
+    },
+    {
+      "id": "TC-M01-05c",
+      "title": "用户修改/重置口令/停用",
+      "pass": true,
+      "detail": "(0, 0, 0)"
+    },
+    {
+      "id": "TC-M01-05d",
+      "title": "角色新增与权限配置",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M01-05e",
+      "title": "角色权限查询/更新/删除",
+      "pass": true,
+      "detail": "(0, 0, 0)"
+    },
+    {
+      "id": "TC-M08-01",
+      "title": "操作日志查询",
+      "pass": true,
+      "detail": "71"
+    },
+    {
+      "id": "TC-M08-02",
+      "title": "登录日志查询",
+      "pass": true,
+      "detail": "26"
+    },
+    {
+      "id": "TC-M08-03",
+      "title": "日志导出",
+      "pass": true,
+      "detail": "(9392, 4727)"
+    },
+    {
+      "id": "TC-M08-03b",
+      "title": "日志保留策略查询",
+      "pass": true,
+      "detail": "{'retainDays': 180, 'minRetainDays': 180, 'warning': None}"
+    },
+    {
+      "id": "TC-M08-03c",
+      "title": "日志归档手动触发",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-SEC-07",
+      "title": "普通角色不可见日志",
+      "pass": true,
+      "detail": "(403, 403)"
+    },
+    {
+      "id": "TC-M08-05",
+      "title": "通行记录按月归档手动触发",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "id": "TC-M03-09",
+      "title": "离线对账缺口与登记",
+      "pass": true,
+      "detail": "{'recordCount': 2184, 'pendingCount': 3}"
+    },
+    {
+      "id": "TC-M03-09b",
+      "title": "对账待处理列表",
+      "pass": true,
+      "detail": "3"
+    },
+    {
+      "id": "TC-PERF-01",
+      "title": "5 组组合查询 P95≤2s/P99≤4s（10 并发×10 次）",
+      "pass": true,
+      "detail": "[{'combo': 1, 'n': 100, 'p95': 21, 'p99': 28, 'max': 29}, {'combo': 2, 'n': 100, 'p95': 23, 'p99': 38, 'max': 41}, {'combo': 3, 'n': 100, 'p95': 33, 'p99': 41, 'max': 42}, {'combo': 4, 'n': 100, 'p95': 17, 'p99': 20, 'max': 27}, {'combo': 5, 'n': 100, 'p95': 24, 'p99': 27, 'max': 28}]"
+    },
+    {
+      "id": "TC-PERF-02",
+      "title": "单人 7 天轨迹 ≤1.5s",
+      "pass": true,
+      "detail": "36"
+    },
+    {
+      "id": "TC-M05-02",
+      "title": "超过同步门槛转异步",
+      "pass": true,
+      "detail": "('ASYNC', 22017, 'SUCCESS')"
+    },
+    {
+      "id": "TC-M05-03",
+      "title": "异步导出轮询并完成",
+      "pass": true,
+      "detail": "(22017, 1)"
+    },
+    {
+      "id": "TC-PERF-03",
+      "title": "同步导出 ≤10s（同步门槛 1 万内）",
+      "pass": true,
+      "detail": "{'range': '2026-12-29', 'rows': 2569, 'sec': 0.13}"
+    },
+    {
+      "id": "TC-PERF-04",
+      "title": "5 万条异步导出 ≤60s",
+      "pass": true,
+      "detail": "{'rows': 61617, 'sec': 2.1, 'db_total': 61617}"
+    },
+    {
+      "id": "TC-M09-03",
+      "title": "前端首页与 /api 代理可用",
+      "pass": true,
+      "detail": "(200, 200)"
+    },
+    {
+      "id": "TC-SEC-01",
+      "title": "口令全为 BCrypt 哈希",
+      "pass": true,
+      "detail": "0"
+    }
+  ],
+  "perf_query": [
+    {
+      "combo": 1,
+      "n": 100,
+      "p95": 21,
+      "p99": 28,
+      "max": 29
+    },
+    {
+      "combo": 2,
+      "n": 100,
+      "p95": 23,
+      "p99": 38,
+      "max": 41
+    },
+    {
+      "combo": 3,
+      "n": 100,
+      "p95": 33,
+      "p99": 41,
+      "max": 42
+    },
+    {
+      "combo": 4,
+      "n": 100,
+      "p95": 17,
+      "p99": 20,
+      "max": 27
+    },
+    {
+      "combo": 5,
+      "n": 100,
+      "p95": 24,
+      "p99": 27,
+      "max": 28
+    }
+  ]
+}

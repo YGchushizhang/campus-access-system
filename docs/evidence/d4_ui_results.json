@@ -1,0 +1,183 @@
+{
+  "generated_at": "2026-12-31T12:26:13.902Z",
+  "results": [
+    {
+      "step": "login-admin",
+      "ok": true,
+      "url": "http://127.0.0.1:5173/dashboard"
+    },
+    {
+      "path": "/dashboard",
+      "title": "通行概览",
+      "url": "http://127.0.0.1:5173/dashboard",
+      "hasTable": 0,
+      "hasChart": 2,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 348
+    },
+    {
+      "path": "/records",
+      "title": "通行记录查询",
+      "url": "http://127.0.0.1:5173/records",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": true,
+      "errs": [],
+      "textLen": 1400
+    },
+    {
+      "path": "/trace",
+      "title": "人员轨迹查询",
+      "url": "http://127.0.0.1:5173/trace",
+      "hasTable": 0,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 272
+    },
+    {
+      "path": "/anomalies",
+      "title": "异常待办",
+      "url": "http://127.0.0.1:5173/anomalies",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 1203
+    },
+    {
+      "path": "/anomaly-rules",
+      "title": "异常规则配置",
+      "url": "http://127.0.0.1:5173/anomaly-rules",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": true,
+      "errs": [],
+      "textLen": 821
+    },
+    {
+      "path": "/watchlist",
+      "title": "关注名单管理",
+      "url": "http://127.0.0.1:5173/watchlist",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": true,
+      "errs": [],
+      "textLen": 589
+    },
+    {
+      "path": "/ingest",
+      "title": "数据接入中心",
+      "url": "http://127.0.0.1:5173/ingest",
+      "hasTable": 3,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 1351
+    },
+    {
+      "path": "/stats",
+      "title": "统计分析",
+      "url": "http://127.0.0.1:5173/stats",
+      "hasTable": 1,
+      "hasChart": 8,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 667
+    },
+    {
+      "path": "/base/org",
+      "title": "院系与门禁点位",
+      "url": "http://127.0.0.1:5173/base/org",
+      "hasTable": 4,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 563
+    },
+    {
+      "path": "/base/devices",
+      "title": "门禁设备台账",
+      "url": "http://127.0.0.1:5173/base/devices",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 1492
+    },
+    {
+      "path": "/base/persons",
+      "title": "人员信息管理",
+      "url": "http://127.0.0.1:5173/base/persons",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": true,
+      "errs": [],
+      "textLen": 1550
+    },
+    {
+      "path": "/base/dict",
+      "title": "数据字典与参数",
+      "url": "http://127.0.0.1:5173/base/dict",
+      "hasTable": 10,
+      "hasChart": 0,
+      "forbidden": true,
+      "errs": [],
+      "textLen": 1888
+    },
+    {
+      "path": "/system/users",
+      "title": "用户管理",
+      "url": "http://127.0.0.1:5173/system/users",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 923
+    },
+    {
+      "path": "/system/roles",
+      "title": "角色权限配置",
+      "url": "http://127.0.0.1:5173/system/roles",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 613
+    },
+    {
+      "path": "/system/logs",
+      "title": "操作与登录日志",
+      "url": "http://127.0.0.1:5173/system/logs",
+      "hasTable": 2,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 1565
+    },
+    {
+      "path": "/system/exports",
+      "title": "导出审计",
+      "url": "http://127.0.0.1:5173/system/exports",
+      "hasTable": 1,
+      "hasChart": 0,
+      "forbidden": false,
+      "errs": [],
+      "textLen": 994
+    },
+    {
+      "step": "metric-card-jump",
+      "cardJump": true,
+      "url": "http://127.0.0.1:5173/records?startTime=2026-12-31&endTime=2026-12-31"
+    },
+    {
+      "step": "counselor-menu",
+      "ok2": true,
+      "menuHasSystem": false,
+      "directNoPerm": true,
+      "forbiddenText": true,
+      "url": "http://127.0.0.1:5173/403"
+    }
+  ]
+}

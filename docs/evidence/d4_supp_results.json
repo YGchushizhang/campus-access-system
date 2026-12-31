@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-12-31 20:32:52",
+  "results": [
+    {
+      "id": "TC-M02-07",
+      "title": "停用设备拒收上报并记录",
+      "pass": true,
+      "detail": "(4003, '设备已停用：DEV002', 'reject_log=True')"
+    },
+    {
+      "id": "TC-M06-05",
+      "title": "同一事件同一规则不重复生成异常",
+      "pass": true,
+      "detail": "重复组数=0"
+    },
+    {
+      "id": "TC-M06-07",
+      "title": "四种处置方式各 1 例",
+      "pass": true,
+      "detail": "[('VERIFY', 0), ('NOTIFY', 0), ('IGNORE', 0), ('FALSE_POSITIVE', 0)]"
+    },
+    {
+      "id": "TC-M07-07",
+      "title": "统计报表导出（日报/周报/自定义）",
+      "pass": true,
+      "detail": "[('DAILY', 200, 8788, True), ('WEEKLY', 200, 8789, True), ('CUSTOM', 200, 8797, True)]"
+    },
+    {
+      "id": "TC-M09-05",
+      "title": "查询方案保存复用与 20 个上限",
+      "pass": true,
+      "detail": "total=20 msg=查询方案已达上限（20个），请先删除旧方案"
+    },
+    {
+      "id": "TC-M10-02",
+      "title": "关注名单重复列入校验",
+      "pass": true,
+      "detail": "(409, '该人员在有效期内已列入关注名单，不能重复列入')"
+    },
+    {
+      "id": "TC-M11-01",
+      "title": "每日汇总生成与同日版本覆盖",
+      "pass": true,
+      "detail": "rows=1 file=日报_2026-12-30_v2.xlsx"
+    }
+  ]
+}

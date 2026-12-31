@@ -1,0 +1,9 @@
+{
+  "auditorMenus": [
+    "通行概览",
+    "统计分析"
+  ],
+  "statsHasExportBtn": false,
+  "statsCharts": 8,
+  "statsNoPermissionHint": false
+}

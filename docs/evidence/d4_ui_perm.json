@@ -1,0 +1,12 @@
+{
+  "adminHasExportBtn": true,
+  "detailImages": 1,
+  "snapshotSrcKind": "data-uri",
+  "counselorHasExportBtn": true,
+  "counselorMenuItems": [
+    "通行概览",
+    "记录查询",
+    "人员轨迹",
+    "统计分析"
+  ]
+}
